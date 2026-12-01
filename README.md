@@ -679,7 +679,7 @@ Site listing, client monitoring, and client-level operational controls (rate lim
 
 | Tool | Description |
 |---|---|
-| `rebootDevice` | Reboots a managed device with an auditable mutation summary. |
+| `rebootDevice` | Reboots one adopted device after confirming it is in the site; previews the target by default and reports the reboot as `submitted` (check `listDevices` for its return). |
 | `setDeviceLed` | [DEPRECATED] Calls a route absent from the official Open API spec; use `setApConfig` (general-config) or `setGatewayConfig` for `ledSetting`. |
 
 </details>

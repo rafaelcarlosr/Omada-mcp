@@ -604,7 +604,7 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `blockClient` | Blocks a client from network access and verifies the blocked state by readback. |
 | `unblockClient` | Restores a blocked client to network access and verifies by readback. |
 | `reconnectClient` | Forces a wireless client to reconnect, after confirming the client exists. |
-| `rebootDevice` | Reboots a managed device with an auditable mutation summary. |
+| `rebootDevice` | Reboots one adopted device after confirming it is in the site; previews the target by default and reports the reboot as `submitted` (check `listDevices` for its return). |
 | `setDeviceLed` | [DEPRECATED] Calls a route absent from the official Open API spec; use `setApConfig` (general-config) or `setGatewayConfig` for `ledSetting`. |
 ### Device
 
