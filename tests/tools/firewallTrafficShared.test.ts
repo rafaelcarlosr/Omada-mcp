@@ -13,6 +13,7 @@ import {
     setAppControlRuleInputSchema,
     setBandwidthControlRuleInputSchema,
     validateBandwidthControlPayloadReferences,
+    verifiedGridRuleWrite,
 } from '../../src/tools/firewallTrafficShared.js';
 
 describe('tools/firewallTrafficShared', () => {
@@ -253,6 +254,20 @@ describe('tools/firewallTrafficShared', () => {
         ).toThrow('preAuthAccessPolicies is required');
     });
 
+    it('accepts an empty policy list with the feature on, which clears the policies', () => {
+        expect(
+            accessControlPayloadSchema.parse({
+                preAuthAccessEnable: true,
+                preAuthAccessPolicies: [],
+                freeAuthClientEnable: true,
+                freeAuthClientPolicies: [],
+            })
+        ).toMatchObject({ preAuthAccessPolicies: [], freeAuthClientPolicies: [] });
+        expect(() => accessControlPayloadSchema.parse({ preAuthAccessEnable: false, freeAuthClientEnable: true })).toThrow(
+            'freeAuthClientPolicies is required'
+        );
+    });
+
     it('requires URL details for pre-auth URL policies', () => {
         expect(() =>
             accessControlPayloadSchema.parse({
@@ -291,5 +306,25 @@ describe('tools/firewallTrafficShared', () => {
 
         expect(result.preAuthAccessPolicies).toHaveLength(1);
         expect(result.freeAuthClientPolicies).toHaveLength(1);
+    });
+
+    it('reports a creation as unknown when more than one new rule carries the name', async () => {
+        const result = await verifiedGridRuleWrite({
+            label: 'rule',
+            ruleId: undefined,
+            nameKey: 'name',
+            payload: { name: 'dup' },
+            before: { data: [{ id: 'a', name: 'old' }] },
+            list: async () => ({
+                data: [
+                    { id: 'a', name: 'old' },
+                    { id: 'b', name: 'dup' },
+                    { id: 'c', name: 'dup' },
+                ],
+            }),
+            write: async () => undefined,
+        });
+        expect(result).not.toHaveProperty('id');
+        expect(result).toMatchObject({ writeAcknowledged: true, verification: { status: 'unknown' } });
     });
 });

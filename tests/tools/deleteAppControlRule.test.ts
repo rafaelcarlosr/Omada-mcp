@@ -55,6 +55,32 @@ describe('tools/deleteAppControlRule', () => {
 
         expect(mockClient.deleteAppControlRule).toHaveBeenCalledWith('10', 'site-1', undefined);
     });
+    it('verifies the deletion by readback', async () => {
+        vi.mocked(mockClient.getAppControlRules)
+            .mockResolvedValueOnce({ data: [{ ruleId: 10, ruleName: 'Old rule' }] } as never)
+            .mockResolvedValue({ data: [] } as never);
+        registerDeleteAppControlRuleTool(mockServer, mockClient);
+
+        const result = await toolHandler({ dryRun: false, ruleId: '10' }, { sessionId: 's1' });
+
+        expect(result.structuredContent).toMatchObject({ status: 'verified', result: { id: '10', writeAcknowledged: true } });
+    });
+
+    it('reports a mismatch while the rule is still listed', async () => {
+        registerDeleteAppControlRuleTool(mockServer, mockClient);
+
+        const result = await toolHandler({ dryRun: false, ruleId: '10' }, { sessionId: 's1' });
+
+        expect(result.structuredContent).toMatchObject({ status: 'mismatch' });
+    });
+
+    it('refuses a rule that does not exist', async () => {
+        registerDeleteAppControlRuleTool(mockServer, mockClient);
+
+        await expect(toolHandler({ dryRun: false, ruleId: '99' }, { sessionId: 's1' })).rejects.toThrow('No application control rule exists for 99.');
+        expect(mockClient.deleteAppControlRule).not.toHaveBeenCalled();
+    });
+
     it('defaults omitted dryRun to preview through the registered schema', async () => {
         registerDeleteAppControlRuleTool(mockServer, mockClient);
         const result = (await toolHandler({ ruleId: '10' }, { sessionId: 'preview' })) as {

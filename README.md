@@ -959,8 +959,8 @@ WAN/LAN configuration, SSIDs, WLAN groups, routing, NAT, DHCP, DNS, firewall set
 
 | Tool | Description |
 |---|---|
-| `setFirewallSetting` | Updates site firewall settings with dry-run preview using the official Omada Open API firewall endpoint. |
-| `setAclConfigTypeSetting` | Updates the gateway ACL mode (`through profiles` or `custom`) with dry-run preview. |
+| `setFirewallSetting` | Changes only the listed firewall settings (timeouts, broadcast ping, redirects, SYN cookies), validated against the official schema; previews by default and verifies by readback. |
+| `setAclConfigTypeSetting` | Sets the gateway ACL mode (`through profiles` or `custom`); previews by default, skips no-op writes and verifies by readback. |
 | `createGatewayAcl` | Creates a gateway ACL rule with dry-run preview using the official Omada Gateway ACL schema. |
 | `updateGatewayAcl` | Updates a gateway ACL rule with dry-run preview after confirming the ACL exists. |
 | `createEapAcl` | Creates an EAP ACL rule with dry-run preview using the official Omada EAP ACL schema. |
@@ -971,11 +971,11 @@ WAN/LAN configuration, SSIDs, WLAN groups, routing, NAT, DHCP, DNS, firewall set
 | `createDhcpReservation` | Creates a DHCP reservation after validating the target LAN and optional IP address. |
 | `updateDhcpReservation` | Updates a DHCP reservation after validating the target LAN and optional IP address. |
 | `deleteDhcpReservation` | Deletes a DHCP reservation by MAC address with a dry-run preview option. |
-| `setBandwidthControlRule` | Creates or updates a bandwidth control rule with dry-run preview after validating the target rule id plus referenced LAN and WAN identifiers. |
+| `setBandwidthControlRule` | Creates or updates a bandwidth control rule after validating the target rule id plus referenced LAN and WAN identifiers; previews by default and verifies by readback. |
 | `deleteBandwidthControlRule` | Deletes a bandwidth control rule with dry-run preview after confirming the rule exists. |
-| `setAccessControl` | Updates portal access control settings with dry-run preview and schema validation for pre-auth and free-auth policy entries. |
-| `setAppControlRule` | Creates or updates an application control rule with dry-run preview after validating the create/update payload shape, existing rule id, and referenced application ids. |
-| `deleteAppControlRule` | Deletes an application control rule with dry-run preview after confirming the rule exists. |
+| `setAccessControl` | Replaces portal access control settings with schema validation for pre-auth and free-auth policies; previews by default and verifies by readback. An empty list with the feature on clears its policies. |
+| `setAppControlRule` | Creates or updates an application control rule after validating the payload shape, existing rule id and referenced application ids; previews by default and verifies by readback. |
+| `deleteAppControlRule` | Deletes an application control rule after confirming it exists; previews by default and verifies the deletion by readback. |
 
 </details>
 

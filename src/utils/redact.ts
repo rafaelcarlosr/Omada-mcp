@@ -31,8 +31,12 @@ const SENSITIVE_KEY_SUBSTRINGS = [
 /**
  * Check if a key name indicates sensitive data.
  */
+/** Setting names that contain a sensitive substring but hold no secret (the firewall synCookies flag). */
+const NON_SENSITIVE_KEYS = new Set(['syncookies']);
+
 export function isSensitiveKey(key: string): boolean {
     const normalized = key.toLowerCase();
+    if (NON_SENSITIVE_KEYS.has(normalized)) return false;
     // Keys ending in "pwd" (radiusPwd, accountingServerPwd) are passwords; flags such as hidePwd are not.
     return (
         /^(key|psk|pin)$/.test(normalized) ||

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { OmadaClient } from '../omadaClient/index.js';
 import { deviceMacSchema, siteInputSchema } from '../server/common.js';
 import { ipv4Schema } from './dhcpReservationShared.js';
+import { applyAndVerify, type RecordLike } from './resourceMutationShared.js';
 
 const ruleIdSchema = z.string().trim().min(1, 'ruleId is required.');
 
@@ -154,19 +155,20 @@ export const accessControlPayloadSchema = z
         freeAuthClientEnable: z.boolean(),
         freeAuthClientPolicies: z.array(freeAuthClientPolicySchema).optional(),
     })
+    // Controller 6.3 keeps a policy list sent while its feature is off, so an empty list clears it only with the feature on.
     .superRefine((payload, ctx) => {
-        if (payload.preAuthAccessEnable && (!payload.preAuthAccessPolicies || payload.preAuthAccessPolicies.length === 0)) {
+        if (payload.preAuthAccessEnable && !payload.preAuthAccessPolicies) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
-                message: 'preAuthAccessPolicies is required when preAuthAccessEnable is true.',
+                message: 'preAuthAccessPolicies is required when preAuthAccessEnable is true (an empty list clears the policies).',
                 path: ['preAuthAccessPolicies'],
             });
         }
 
-        if (payload.freeAuthClientEnable && (!payload.freeAuthClientPolicies || payload.freeAuthClientPolicies.length === 0)) {
+        if (payload.freeAuthClientEnable && !payload.freeAuthClientPolicies) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
-                message: 'freeAuthClientPolicies is required when freeAuthClientEnable is true.',
+                message: 'freeAuthClientPolicies is required when freeAuthClientEnable is true (an empty list clears the policies).',
                 path: ['freeAuthClientPolicies'],
             });
         }
@@ -197,6 +199,51 @@ export function findGridRecordById(value: unknown, targetId: string): GridRecord
         const record = entry as GridRecord;
         return String(record.id ?? record.ruleId ?? record.aclId ?? '') === targetId;
     }) as GridRecord | undefined;
+}
+
+const gridRecordId = (record: Record<string, unknown>): string => String(record.id ?? record.ruleId ?? record.aclId ?? '');
+
+/**
+ * Write a rule kept in a paginated grid once and verify it by readback. An update reads the rule by ID; a creation
+ * finds the one new record (an ID absent from `before`) carrying the requested name, and reports its ID.
+ */
+export async function verifiedGridRuleWrite(input: {
+    label: string;
+    ruleId: string | undefined;
+    nameKey: string;
+    payload: RecordLike;
+    before: unknown;
+    list: () => Promise<unknown>;
+    write: () => Promise<unknown>;
+}): Promise<RecordLike> {
+    const { ruleId, label, nameKey, payload } = input;
+    if (ruleId) {
+        const result = await applyAndVerify({
+            label,
+            action: 'update',
+            write: input.write,
+            read: async () => findGridRecordById(await input.list(), ruleId) as RecordLike | undefined,
+            requested: payload,
+        });
+        return { id: ruleId, ...result };
+    }
+    const seen = new Set(extractGridRecords(input.before).map(gridRecordId));
+    let createdId: string | undefined;
+    const result = await applyAndVerify({
+        label,
+        action: 'creation',
+        write: input.write,
+        read: async () => {
+            const created = extractGridRecords(await input.list()).filter(
+                (record) => !seen.has(gridRecordId(record)) && record[nameKey] === payload[nameKey]
+            );
+            if (created.length > 1) throw new Error(`More than one new ${label} named ${String(payload[nameKey])}.`);
+            createdId = created[0] ? gridRecordId(created[0]) : undefined;
+            return created[0];
+        },
+        requested: payload,
+    });
+    return { ...(createdId ? { id: createdId } : {}), ...result };
 }
 
 function extractLanNetworkIds(value: unknown[]): Set<string> {

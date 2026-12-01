@@ -167,6 +167,7 @@ const TARGETS = [
             'UrlFilterGlobalOpenApiVO',
             'GatewayCustomACLAddEntity',
             'Gateway Custom ACL modify entity',
+            'FirewallSetting',
         ],
     },
     {

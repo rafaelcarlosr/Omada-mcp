@@ -4,64 +4,63 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import type { OmadaClient } from '../../src/omadaClient/index.js';
+import { OmadaApiError } from '../../src/omadaClient/request.js';
 import { registerSetAclConfigTypeSettingTool } from '../../src/tools/setAclConfigTypeSetting.js';
 
 describe('tools/setAclConfigTypeSetting', () => {
-    let mockServer: McpServer;
-    let mockClient: OmadaClient;
-    let toolHandler: (args: unknown, extra: { sessionId?: string }) => Promise<CallToolResult>;
+    let handler: (args: unknown) => Promise<CallToolResult>;
+    let state: { mode: number };
+    let client: Record<string, ReturnType<typeof vi.fn>>;
 
     beforeEach(() => {
-        mockServer = {
-            registerTool: vi.fn((name, schema, handler) => {
-                toolHandler = (args, extra) => handler(z.object(schema.inputSchema).parse(args), extra);
+        state = { mode: 1 };
+        client = {
+            getAclConfigTypeSetting: vi.fn(async () => ({ ...state })),
+            setAclConfigTypeSetting: vi.fn((body: { mode: number }) => {
+                state = { ...body };
+                return Promise.resolve(undefined);
+            }),
+        };
+        const server = {
+            registerTool: vi.fn((_name, definition, fn) => {
+                handler = async (args) => await fn(z.object(definition.inputSchema).parse(args), {});
             }),
         } as unknown as McpServer;
-
-        mockClient = {
-            getAclConfigTypeSetting: vi.fn().mockResolvedValue({ mode: 1 }),
-            setAclConfigTypeSetting: vi.fn().mockResolvedValue({ mode: 0 }),
-        } as unknown as OmadaClient;
+        registerSetAclConfigTypeSettingTool(server, client as unknown as OmadaClient);
     });
 
-    it('returns a dry-run summary', async () => {
-        registerSetAclConfigTypeSettingTool(mockServer, mockClient);
-
-        const result = await toolHandler({ mode: 0, dryRun: true }, { sessionId: 's1' });
-
-        expect(mockClient.setAclConfigTypeSetting).not.toHaveBeenCalled();
-        expect(result).toEqual({
-            content: [{ type: 'text', text: expect.any(String) }],
-            structuredContent: {
-                action: 'set-acl-config-type-setting',
-                target: 'default-site',
-                mode: 'dry-run',
-                status: 'planned',
-                summary: 'Planned ACL config mode update.',
-                result: { accepted: true, dryRun: true, before: { mode: 1 }, plannedConfig: { mode: 0 } },
-            },
+    it('previews the current mode and the difference by default', async () => {
+        const result = await handler({ mode: 0 });
+        expect(client.setAclConfigTypeSetting).not.toHaveBeenCalled();
+        expect(result.structuredContent).toMatchObject({
+            action: 'set-acl-config-type-setting',
+            target: 'default-site',
+            status: 'planned',
+            result: { dryRun: true, before: { mode: 1 }, planned: { mode: 0 }, alreadyMatches: false },
         });
-        expect(JSON.parse(result.content[0].text as string)).toEqual(result.structuredContent);
     });
 
-    it('updates the config type mode through the client', async () => {
-        registerSetAclConfigTypeSettingTool(mockServer, mockClient);
-
-        await toolHandler({ dryRun: false, mode: 0, siteId: 'site-1' }, { sessionId: 's1' });
-
-        expect(mockClient.setAclConfigTypeSetting).toHaveBeenCalledWith({ mode: 0 }, 'site-1', undefined);
+    it('applies once and verifies the mode by readback', async () => {
+        const result = await handler({ mode: 0, dryRun: false, siteId: 'site-1' });
+        expect(client.setAclConfigTypeSetting).toHaveBeenCalledTimes(1);
+        expect(client.setAclConfigTypeSetting).toHaveBeenCalledWith({ mode: 0 }, 'site-1', undefined);
+        expect(result.structuredContent).toMatchObject({ status: 'verified', result: { verification: { status: 'verified' } } });
     });
-    it('defaults omitted dryRun to preview through the registered schema', async () => {
-        registerSetAclConfigTypeSettingTool(mockServer, mockClient);
-        const result = (await toolHandler({ mode: 0 }, { sessionId: 'preview' })) as {
-            content: { text: string }[];
-            structuredContent: Record<string, unknown>;
-        };
-        const summary = JSON.parse(result.content[0].text);
-        expect(summary).toMatchObject({ mode: 'dry-run', status: 'planned' });
-        expect(result.structuredContent).toEqual(expect.objectContaining(summary));
-        for (const [name, operation] of Object.entries(mockClient)) {
-            if (!/^(get|list|resolve)/.test(name)) expect(operation).not.toHaveBeenCalled();
-        }
+
+    it('sends nothing when the mode already matches', async () => {
+        const result = await handler({ mode: 1, dryRun: false });
+        expect(client.setAclConfigTypeSetting).not.toHaveBeenCalled();
+        expect(result.structuredContent).toMatchObject({ status: 'verified', result: { noOp: true } });
+    });
+
+    it('reports a mismatch when the controller keeps the old mode', async () => {
+        client.setAclConfigTypeSetting.mockResolvedValueOnce(undefined);
+        const result = await handler({ mode: 0, dryRun: false });
+        expect(result.structuredContent).toMatchObject({ status: 'mismatch' });
+    });
+
+    it('surfaces controller rejections', async () => {
+        client.setAclConfigTypeSetting.mockRejectedValueOnce(new OmadaApiError(-1001, 'rejected'));
+        await expect(handler({ mode: 0, dryRun: false })).rejects.toThrow('(errorCode -1001): rejected');
     });
 });
