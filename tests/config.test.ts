@@ -120,6 +120,14 @@ describe('config', () => {
             expect(config.siteId).toBe('test-site-id');
         });
 
+        it('should accept an absolute OMADA_UPLOAD_DIR and refuse a relative one', () => {
+            expect(loadConfigFromEnv(mockEnv).uploadDir).toBeUndefined();
+            mockEnv.OMADA_UPLOAD_DIR = '/srv/omada-uploads';
+            expect(loadConfigFromEnv(mockEnv).uploadDir).toBe('/srv/omada-uploads');
+            mockEnv.OMADA_UPLOAD_DIR = 'uploads';
+            expect(() => loadConfigFromEnv(mockEnv)).toThrow('OMADA_UPLOAD_DIR must be an absolute path');
+        });
+
         it('should parse OMADA_STRICT_SSL as true', () => {
             mockEnv.OMADA_STRICT_SSL = 'true';
             const config = loadConfigFromEnv(mockEnv);

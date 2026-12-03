@@ -149,6 +149,8 @@ const TARGETS = [
             'PpskProfile',
             'AddPSKsOpenApiVO',
             'DeletePSKsOpenApiVO',
+            'CertProfileRequestOpenApiVO',
+            'CertProfileFileIdVO',
         ],
     },
     {

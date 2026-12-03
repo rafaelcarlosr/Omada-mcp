@@ -12,6 +12,11 @@ describe('redact', () => {
             expect(isSensitiveKey('clientSecret')).toBe(true);
             expect(isSensitiveKey('PASSWORD')).toBe(true);
             expect(isSensitiveKey('Cookie')).toBe(true);
+            // A stored key's id, file name and MD5 identify it without revealing it.
+            expect(isSensitiveKey('privateKeyFileId')).toBe(false);
+            expect(isSensitiveKey('privateKeyFileMd5')).toBe(false);
+            expect(isSensitiveKey('privateKeyPassword')).toBe(true);
+            expect(isSensitiveKey('privateKey')).toBe(true);
             expect(isSensitiveKey('client-id')).toBe(true);
             expect(isSensitiveKey('client_id')).toBe(true);
             expect(isSensitiveKey('clientId')).toBe(true);

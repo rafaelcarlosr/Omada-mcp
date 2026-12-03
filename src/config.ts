@@ -246,6 +246,11 @@ const envSchema = z
         siteId: z.string().min(1).optional(),
         strictSsl: createBooleanStringSchema(true),
         caFile: z.string().min(1).optional(),
+        uploadDir: z
+            .string()
+            .min(1)
+            .refine((value) => value.startsWith('/'), { message: 'OMADA_UPLOAD_DIR must be an absolute path' })
+            .optional(),
         requestTimeout: numericStringSchema,
 
         // MCP Generic Server Configuration
@@ -325,6 +330,8 @@ export interface OmadaConnectionConfig {
     siteId?: string;
     strictSsl: boolean;
     caFile?: string;
+    /** Directory that file-based upload tools (certificate private keys) may read from. */
+    uploadDir?: string;
     requestTimeout?: number;
 }
 
@@ -334,6 +341,7 @@ export interface EnvironmentConfig {
     catalogMode?: 'standard' | 'compact';
     allowToolHeaders?: boolean;
     caFile?: string;
+    uploadDir?: string;
     // Tool category filtering
     toolCategories: Map<ToolCategory, Set<ToolPermission>>;
     startupWarnings: string[];
@@ -385,6 +393,7 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Environ
         siteId: env.OMADA_SITE_ID,
         strictSsl: env.OMADA_STRICT_SSL,
         caFile: env.OMADA_CA_FILE,
+        uploadDir: env.OMADA_UPLOAD_DIR,
         requestTimeout: env.OMADA_TIMEOUT,
 
         // MCP Generic Server Configuration
@@ -447,6 +456,7 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Environ
         catalogMode: parsed.data.catalogMode,
         allowToolHeaders: parsed.data.allowToolHeaders,
         caFile: parsed.data.caFile,
+        uploadDir: parsed.data.uploadDir,
         // Tool category filtering
         toolCategories,
         startupWarnings: warnings,
