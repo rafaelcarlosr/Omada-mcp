@@ -6,73 +6,73 @@ import { z } from 'zod';
 import type { OmadaClient } from '../../src/omadaClient/index.js';
 import { registerSetAccessControlTool } from '../../src/tools/setAccessControl.js';
 
-describe('tools/setAccessControl', () => {
-    let mockServer: McpServer;
-    let mockClient: OmadaClient;
-    let toolHandler: (args: unknown, extra: { sessionId?: string }) => Promise<CallToolResult>;
+type State = Record<string, unknown>;
 
-    const payload = {
-        preAuthAccessEnable: true,
-        preAuthAccessPolicies: [{ type: 2, url: 'example.com' }],
-        freeAuthClientEnable: false,
-    };
+const off = { preAuthAccessEnable: false, preAuthAccessPolicies: [], freeAuthClientEnable: false, freeAuthClientPolicies: [] };
+const on = {
+    preAuthAccessEnable: true,
+    preAuthAccessPolicies: [{ type: 1, ip: '192.0.2.0', subnetMask: 24 }],
+    freeAuthClientEnable: false,
+    freeAuthClientPolicies: [],
+};
+
+describe('tools/setAccessControl', () => {
+    let handler: (args: unknown) => Promise<CallToolResult>;
+    let state: State;
+    let client: Record<string, ReturnType<typeof vi.fn>>;
 
     beforeEach(() => {
-        mockServer = {
-            registerTool: vi.fn((name, schema, handler) => {
-                toolHandler = (args, extra) => handler(z.object(schema.inputSchema).parse(args), extra);
+        state = { ...off };
+        client = {
+            getAccessControl: vi.fn(async () => ({ ...state })),
+            // Like 6.3: the controller adds an idInt to each policy and keeps a list sent while its feature is off.
+            setAccessControl: vi.fn((body: State) => {
+                const keepPolicies = body.preAuthAccessEnable === false;
+                state = {
+                    ...state,
+                    ...body,
+                    preAuthAccessPolicies: keepPolicies
+                        ? state.preAuthAccessPolicies
+                        : ((body.preAuthAccessPolicies as State[] | undefined) ?? []).map((policy, index) => ({ idInt: index + 1, ...policy })),
+                };
+                return Promise.resolve(undefined);
+            }),
+        };
+        const server = {
+            registerTool: vi.fn((_name, definition, fn) => {
+                handler = async (args) => await fn(z.object(definition.inputSchema).parse(args), {});
             }),
         } as unknown as McpServer;
-
-        mockClient = {
-            getAccessControl: vi.fn().mockResolvedValue({ preAuthAccessEnable: false, freeAuthClientEnable: false }),
-            setAccessControl: vi.fn().mockResolvedValue({ ok: true }),
-        } as unknown as OmadaClient;
+        registerSetAccessControlTool(server, client as unknown as OmadaClient);
     });
 
-    it('returns a dry-run preview', async () => {
-        registerSetAccessControlTool(mockServer, mockClient);
-
-        const result = await toolHandler({ payload, dryRun: true }, { sessionId: 's1' });
-
-        expect(mockClient.setAccessControl).not.toHaveBeenCalled();
-        expect(result).toEqual({
-            content: [{ type: 'text', text: expect.any(String) }],
-            structuredContent: {
-                action: 'set-access-control',
-                target: 'default-site',
-                mode: 'dry-run',
-                status: 'planned',
-                summary: 'Planned portal access control update.',
-                result: {
-                    accepted: true,
-                    dryRun: true,
-                    before: { preAuthAccessEnable: false, freeAuthClientEnable: false },
-                    plannedConfig: payload,
-                },
-            },
+    it('previews the current settings by default', async () => {
+        const result = await handler({ payload: on });
+        expect(client.setAccessControl).not.toHaveBeenCalled();
+        expect(result.structuredContent).toMatchObject({
+            action: 'set-access-control',
+            status: 'planned',
+            result: { dryRun: true, before: off, alreadyMatches: false },
         });
-        expect(JSON.parse(result.content[0].text as string)).toEqual(result.structuredContent);
     });
 
-    it('updates access control through the client', async () => {
-        registerSetAccessControlTool(mockServer, mockClient);
-
-        await toolHandler({ dryRun: false, payload, siteId: 'site-1' }, { sessionId: 's1' });
-
-        expect(mockClient.setAccessControl).toHaveBeenCalledWith(payload, 'site-1', undefined);
+    it('applies once and verifies policies by readback, ignoring controller-added ids', async () => {
+        const result = await handler({ payload: on, siteId: 'site-1', dryRun: false });
+        expect(client.setAccessControl).toHaveBeenCalledWith(on, 'site-1', undefined);
+        expect(result.structuredContent).toMatchObject({ status: 'verified' });
     });
-    it('defaults omitted dryRun to preview through the registered schema', async () => {
-        registerSetAccessControlTool(mockServer, mockClient);
-        const result = (await toolHandler({ payload }, { sessionId: 'preview' })) as {
-            content: { text: string }[];
-            structuredContent: Record<string, unknown>;
-        };
-        const summary = JSON.parse(result.content[0].text);
-        expect(summary).toMatchObject({ mode: 'dry-run', status: 'planned' });
-        expect(result.structuredContent).toEqual(expect.objectContaining(summary));
-        for (const [name, operation] of Object.entries(mockClient)) {
-            if (!/^(get|list|resolve)/.test(name)) expect(operation).not.toHaveBeenCalled();
-        }
+
+    it('reports a mismatch when policies sent with the feature off are kept', async () => {
+        state = { ...on };
+        await handler({ payload: on, dryRun: false });
+        const result = await handler({ payload: off, dryRun: false });
+        expect(result.structuredContent).toMatchObject({ status: 'mismatch' });
+    });
+
+    it('rejects an enabled feature without a policy list before reading', async () => {
+        await expect(handler({ payload: { preAuthAccessEnable: true, freeAuthClientEnable: false } })).rejects.toThrow(
+            'preAuthAccessPolicies is required'
+        );
+        expect(client.getAccessControl).not.toHaveBeenCalled();
     });
 });

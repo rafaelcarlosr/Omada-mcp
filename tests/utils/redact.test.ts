@@ -28,6 +28,9 @@ describe('redact', () => {
             expect(isSensitiveKey('X-Trace')).toBe(false);
             expect(isSensitiveKey('siteId')).toBe(false);
             expect(isSensitiveKey('value')).toBe(false);
+            // The firewall SYN-cookies flag is a setting, not an HTTP cookie.
+            expect(isSensitiveKey('synCookies')).toBe(false);
+            expect(isSensitiveKey('Cookie')).toBe(true);
         });
     });
 

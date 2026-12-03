@@ -1,59 +1,46 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { z } from 'zod';
 
 import type { OmadaClient } from '../omadaClient/index.js';
+import { firewallSettingSchema } from '../omadaClient/requestSchemas.js';
 import { siteInputSchema, wrapMutationToolHandler } from '../server/common.js';
+import { dryRunSchema, mutationSummary } from './resourceMutationShared.js';
+import { runMergedSettings } from './settingsShared.js';
 
 const inputSchema = siteInputSchema.extend({
-    payload: z
-        .record(z.string(), z.unknown())
-        .describe('Firewall settings payload that matches the official Omada Open API firewall schema for the site.'),
-    dryRun: z
-        .boolean()
-        .optional()
-        .default(true)
-        .describe('If true, fetch the current firewall settings and return the planned change without applying it.'),
+    payload: firewallSettingSchema
+        .partial()
+        .strict()
+        .refine((value) => Object.keys(value).length > 0, 'At least one firewall setting is required.')
+        .describe(
+            'Firewall settings to change (official FirewallSetting): connection timeouts in seconds (icmp, other, tcp*, udp*; 1-2097151) and broadcastPing, receiveRedirects, sendRedirects, synCookies. Unlisted settings keep their current values.'
+        ),
+    dryRun: dryRunSchema,
 });
 
-export function registerSetFirewallSettingTool(server: McpServer, client: OmadaClient): void {
+type Client = Pick<OmadaClient, 'getFirewallSetting' | 'setFirewallSetting'>;
+
+export function registerSetFirewallSettingTool(server: McpServer, client: Client): void {
     server.registerTool(
         'setFirewallSetting',
         {
-            description: 'Update site firewall settings through the official Omada Open API with dry-run preview support.',
+            description:
+                'Change the gateway firewall settings (connection timeouts and broadcast ping, ICMP redirects and SYN cookies). Only the listed settings change; the rest are sent with their current values. Defaults to a preview of the current settings and differences; set dryRun:false to apply once and verify by readback.',
             inputSchema: inputSchema.shape,
-            annotations: {
-                destructiveHint: true,
-            },
+            annotations: { destructiveHint: true },
         },
-        wrapMutationToolHandler(
+        wrapMutationToolHandler<typeof inputSchema.shape>(
             'setFirewallSetting',
-            ({ siteId }, result, mode) => ({
-                action: 'set-firewall-setting',
-                target: siteId ?? 'default-site',
-                siteId,
-                mode,
-                status: mode === 'dry-run' ? 'planned' : 'applied',
-                summary: mode === 'dry-run' ? 'Planned firewall settings update.' : 'Firewall settings update requested.',
-                result,
-            }),
-            async ({ payload, siteId, customHeaders, dryRun }) => {
-                const before = await client.getFirewallSetting(siteId, customHeaders);
-
-                if (dryRun) {
-                    return {
-                        accepted: true,
-                        dryRun: true,
-                        before,
-                        plannedConfig: payload,
-                    };
-                }
-
-                const applied = await client.setFirewallSetting(payload, siteId, customHeaders);
-                return {
-                    before,
-                    applied,
-                };
-            }
+            mutationSummary('set-firewall-setting', (args) => args.siteId ?? 'default-site'),
+            async ({ payload, siteId, customHeaders, dryRun }) =>
+                await runMergedSettings({
+                    label: 'firewall',
+                    schema: firewallSettingSchema,
+                    read: () => client.getFirewallSetting(siteId, customHeaders),
+                    changes: payload,
+                    dryRun,
+                    write: (merged) => client.setFirewallSetting(merged, siteId, customHeaders),
+                    warnings: () => ['Short timeouts drop idle connections; disabling SYN cookies weakens SYN-flood protection.'],
+                })
         )
     );
 }

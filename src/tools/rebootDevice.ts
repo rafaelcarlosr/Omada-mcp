@@ -1,41 +1,44 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { z } from 'zod';
 
 import type { OmadaClient } from '../omadaClient/index.js';
 import { deviceMacSchema, siteInputSchema, wrapMutationToolHandler } from '../server/common.js';
+import { dryRunSchema, mutationSummary, pick, requireByMac, runAction } from './resourceMutationShared.js';
 
-export function registerRebootDeviceTool(server: McpServer, client: OmadaClient): void {
-    const inputSchema = siteInputSchema.extend({
-        deviceMac: deviceMacSchema.describe('Device MAC address to reboot.'),
-        dryRun: z.boolean().optional().default(true).describe('If true, return the planned action without sending it to the controller.'),
-    });
+const inputSchema = siteInputSchema.extend({
+    deviceMac: deviceMacSchema.describe('MAC address of an adopted device from listDevices.'),
+    dryRun: dryRunSchema,
+});
 
+type Client = Pick<OmadaClient, 'listDevices' | 'rebootDevice'>;
+
+export function registerRebootDeviceTool(server: McpServer, client: Client): void {
     server.registerTool(
         'rebootDevice',
         {
-            description: 'Reboot a managed device through the official Omada Open API.',
+            description:
+                'Reboot one adopted gateway, switch or AP. The device must be in the site device list. Everything behind it loses connectivity until it is back (an EAP610 took about 3.5 minutes to reconnect). The reboot has no readable end state: listDevices shows detailStatus 13 while it restarts, then 14 (connected) with a reset uptime. Defaults to a preview of the target; set dryRun:false to send once.',
             inputSchema: inputSchema.shape,
-            annotations: {
-                destructiveHint: true,
-            },
+            annotations: { destructiveHint: true },
         },
-        wrapMutationToolHandler(
+        wrapMutationToolHandler<typeof inputSchema.shape>(
             'rebootDevice',
-            ({ deviceMac, siteId }, result, mode) => ({
-                action: 'reboot-device',
-                target: deviceMac,
-                siteId,
-                mode,
-                status: mode === 'dry-run' ? 'planned' : 'applied',
-                summary: mode === 'dry-run' ? `Planned reboot for device ${deviceMac}.` : `Reboot requested for device ${deviceMac}.`,
-                result,
-            }),
-            async ({ deviceMac, siteId, customHeaders, dryRun }) => {
-                if (dryRun) {
-                    return { accepted: true, dryRun: true };
-                }
-                return await client.rebootDevice(deviceMac, siteId, customHeaders);
-            }
+            mutationSummary('reboot-device', (args) => String(args.deviceMac)),
+            async ({ deviceMac, siteId, customHeaders, dryRun }) =>
+                await runAction({
+                    label: 'reboot',
+                    dryRun,
+                    preflight: async () =>
+                        pick(requireByMac(await client.listDevices(siteId, customHeaders), deviceMac, 'device'), [
+                            'mac',
+                            'name',
+                            'type',
+                            'model',
+                            'status',
+                            'uptime',
+                        ]),
+                    write: () => client.rebootDevice(deviceMac, siteId, customHeaders),
+                    warnings: ['Clients and devices behind this device lose connectivity until it finishes booting.'],
+                })
         )
     );
 }
