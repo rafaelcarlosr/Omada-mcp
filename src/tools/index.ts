@@ -111,6 +111,7 @@ import { registerDeleteHotspotLocalUserTool } from './deleteHotspotLocalUser.js'
 import { registerDeleteHotspotLocalUsersTool } from './deleteHotspotLocalUsers.js';
 import { registerDeleteHotspotOperatorTool } from './deleteHotspotOperator.js';
 import { registerDeleteIncidentsTool } from './deleteIncidents.js';
+import { registerDeleteInterferenceDetectionHistoryTool } from './deleteInterferenceDetectionHistory.js';
 import { registerDeleteIotServerTool } from './deleteIotServer.js';
 import { registerDeleteIpMacBindingTool } from './deleteIpMacBinding.js';
 import { registerDeleteIpsAllowEntryTool } from './deleteIpsAllowEntry.js';
@@ -173,6 +174,8 @@ import { registerDiagnoseClientTool } from './diagnoseClient.js';
 import { registerDiagnoseLogsTool } from './diagnoseLogs.js';
 import { registerDisableClientRateLimitTool } from './disableClientRateLimit.js';
 import { registerDisconnectHotspotAuthRecordTool } from './disconnectHotspotAuthRecord.js';
+import { registerExportApInterferenceDetectionTool } from './exportApInterferenceDetection.js';
+import { registerExportInterferenceDetectionHistoryTool } from './exportInterferenceDetectionHistory.js';
 import { registerExtendAuthedRecordTool } from './extendAuthedRecord.js';
 import { registerForceProvisionDeviceTool } from './forceProvisionDevice.js';
 import { registerGetAccessControlTool } from './getAccessControl.js';
@@ -191,6 +194,7 @@ import { registerGetAnomalyIncidentDistributionTool } from './getAnomalyIncident
 import { registerGetAnomalyNotificationSettingTool } from './getAnomalyNotificationSetting.js';
 import { registerGetAnomalyStatisticsTool } from './getAnomalyStatistics.js';
 import { registerGetApAfcStatusTool } from './getApAfcStatus.js';
+import { registerGetApChannelLoadTool } from './getApChannelLoad.js';
 import { registerGetApDensityTool } from './getApDensity.js';
 import { registerGetApDetailTool } from './getApDetail.js';
 import { registerGetApGeneralConfigTool } from './getApGeneralConfig.js';
@@ -217,6 +221,8 @@ import { registerGetApQosConfigTool } from './getApQosConfig.js';
 import { registerGetApRadiosTool } from './getApRadios.js';
 import { registerGetApRfScanResultTool } from './getApRfScanResult.js';
 import { registerGetApSnmpConfigTool } from './getApSnmpConfig.js';
+import { registerGetApSpectralScanHistoryTool } from './getApSpectralScanHistory.js';
+import { registerGetApSpectralScanResultTool } from './getApSpectralScanResult.js';
 import { registerGetApSsidOverridesTool } from './getApSsidOverrides.js';
 import { registerGetApUplinkConfigTool } from './getApUplinkConfig.js';
 import { registerGetApVlanConfigTool } from './getApVlanConfig.js';
@@ -234,6 +240,7 @@ import { registerGetBandSteeringSettingTool } from './getBandSteeringSetting.js'
 import { registerGetBandwidthControlTool } from './getBandwidthControl.js';
 import { registerGetBandwidthCtrlTool } from './getBandwidthCtrl.js';
 import { registerGetBandwidthCtrlDetailTool } from './getBandwidthCtrlDetail.js';
+import { registerGetBatchInterferenceDetectionStatusTool } from './getBatchInterferenceDetectionStatus.js';
 import { registerGetBeaconControlSettingTool } from './getBeaconControlSetting.js';
 import { registerGetBuiltinRadiusUsersTool } from './getBuiltinRadiusUsers.js';
 import { registerGetCableTestFullResultsTool } from './getCableTestFullResults.js';
@@ -351,6 +358,8 @@ import { registerGetIntelliRecoverSettingTool } from './getIntelliRecoverSetting
 import { registerGetInterfaceLanNetworkTool } from './getInterfaceLanNetwork.js';
 import { registerGetInterfaceLanNetworkV2Tool } from './getInterfaceLanNetworkV2.js';
 import { registerGetInterferenceTool } from './getInterference.js';
+import { registerGetInterferenceDetectionHistoryChannelLoadTool } from './getInterferenceDetectionHistoryChannelLoad.js';
+import { registerGetInterferenceDetectionUnsupportedApsTool } from './getInterferenceDetectionUnsupportedAps.js';
 import { registerGetInternetTool } from './getInternet.js';
 import { registerGetInternetBasicPortInfoTool } from './getInternetBasicPortInfo.js';
 import { registerGetInternetInfoTool } from './getInternetInfo.js';
@@ -590,11 +599,13 @@ import { registerListAnomalyIncidentsTool } from './listAnomalyIncidents.js';
 import { registerListAnomalySettingsTool } from './listAnomalySettings.js';
 import { registerListApGroupApsTool } from './listApGroupAps.js';
 import { registerListApGroupsTool } from './listApGroups.js';
+import { registerListApInterferenceTool } from './listApInterference.js';
 import { registerListApnProfilesTool } from './listApnProfiles.js';
 import { registerListApOuiRulesTool } from './listApOuiRules.js';
 import { registerListApPortVlansTool } from './listApPortVlans.js';
 import { registerListAppCategoriesTool } from './listAppCategories.js';
 import { registerListApSsidOverrideAuditLogsTool } from './listApSsidOverrideAuditLogs.js';
+import { registerListApWifiInterferenceTool } from './listApWifiInterference.js';
 import { registerListAuthSurveysTool } from './listAuthSurveys.js';
 import { registerListBlockedAppsTool } from './listBlockedApps.js';
 import { registerListBlockedCountriesTool } from './listBlockedCountries.js';
@@ -631,6 +642,11 @@ import { registerListHotspotOperatorsTool } from './listHotspotOperators.js';
 import { registerListHotspotRateLimitProfilesTool } from './listHotspotRateLimitProfiles.js';
 import { registerListInfluencingClientsTool } from './listInfluencingClients.js';
 import { registerListInfluencingDevicesTool } from './listInfluencingDevices.js';
+import { registerListInterferenceDetectionApsTool } from './listInterferenceDetectionAps.js';
+import { registerListInterferenceDetectionHistoryTool } from './listInterferenceDetectionHistory.js';
+import { registerListInterferenceDetectionHistoryApsTool } from './listInterferenceDetectionHistoryAps.js';
+import { registerListInterferenceDetectionHistoryInterferenceTool } from './listInterferenceDetectionHistoryInterference.js';
+import { registerListInterferenceDetectionHistoryWifiInterferenceTool } from './listInterferenceDetectionHistoryWifiInterference.js';
 import { registerListIotServersTool } from './listIotServers.js';
 import { registerListLanMulticastsTool } from './listLanMulticasts.js';
 import { registerListLockToApApsTool } from './listLockToApAps.js';
@@ -840,9 +856,13 @@ import { registerSetVoucherGroupPatternTool } from './setVoucherGroupPattern.js'
 import { registerSetWirelessIdsConfigTool } from './setWirelessIdsConfig.js';
 import { registerSetWirelessIpsConfigTool } from './setWirelessIpsConfig.js';
 import { withSiteTemplateOption } from './siteTemplateOption.js';
+import { registerStartApInterferenceDetectionTool } from './startApInterferenceDetection.js';
 import { registerStartApRfScanTool } from './startApRfScan.js';
+import { registerStartApSpectralScanTool } from './startApSpectralScan.js';
+import { registerStartBatchInterferenceDetectionTool } from './startBatchInterferenceDetection.js';
 import { registerStartDeviceOnlineUpgradeTool } from './startDeviceOnlineUpgrade.js';
 import { registerStartSwitchCableTestTool } from './startSwitchCableTest.js';
+import { registerStopApSpectralScanTool } from './stopApSpectralScan.js';
 import { registerSyncSitesWithTemplateTool } from './syncSitesWithTemplate.js';
 import { registerTestWebhookTool } from './testWebhook.js';
 import { registerUnauthorizeHotspotClientTool } from './unauthorizeHotspotClient.js';
@@ -1208,6 +1228,21 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerGetApAfcStatusTool, category: 'devices-ap', permission: 'read' },
     { fn: registerGetApLanTrafficTool, category: 'devices-ap', permission: 'read' },
     { fn: registerGetApInterferenceDetectionStatusTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerExportApInterferenceDetectionTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerExportInterferenceDetectionHistoryTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerListInterferenceDetectionApsTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerGetInterferenceDetectionUnsupportedApsTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerGetBatchInterferenceDetectionStatusTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerListInterferenceDetectionHistoryTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerListInterferenceDetectionHistoryApsTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerGetInterferenceDetectionHistoryChannelLoadTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerListInterferenceDetectionHistoryInterferenceTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerListInterferenceDetectionHistoryWifiInterferenceTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerGetApChannelLoadTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerListApInterferenceTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerListApWifiInterferenceTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerGetApSpectralScanResultTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerGetApSpectralScanHistoryTool, category: 'devices-ap', permission: 'read' },
     { fn: registerGetApL3AccessTool, category: 'devices-ap', permission: 'read' },
     { fn: registerGetApLagConfigTool, category: 'devices-ap', permission: 'read' },
     { fn: registerGetApManagementWlanTool, category: 'devices-ap', permission: 'read' },
@@ -1219,6 +1254,11 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerSetApConfigTool, category: 'devices-ap', permission: 'write' },
     { fn: registerSetApPowerSavingTool, category: 'devices-ap', permission: 'write' },
     { fn: registerStartApRfScanTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerStartBatchInterferenceDetectionTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerStartApInterferenceDetectionTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerDeleteInterferenceDetectionHistoryTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerStartApSpectralScanTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerStopApSpectralScanTool, category: 'devices-ap', permission: 'write' },
     { fn: registerSetApSsidOverridesTool, category: 'devices-ap', permission: 'write' },
 
     // --- Devices (gateway) ---

@@ -681,6 +681,11 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `setApPowerSaving` | Updates AP power saving configuration with support checks and dry-run preview. Requires `apMac`. |
 | `setApSsidOverrides` | Override SSIDs on one AP only (disable, rename, password, VLAN), verified against the effective SSID state. Requires `apMac`. |
 | `startApRfScan` | Start an RF scan on an AP; clients on the scanned bands lose service while it runs. Requires `apMac`. |
+| `startBatchInterferenceDetection` | Start interference detection on the listed APs only; returns the run's `historyId`. Clients can see short interruptions. |
+| `startApInterferenceDetection` | Start interference detection on one AP; clients can see short interruptions. Requires `apMac`. |
+| `deleteInterferenceDetectionHistory` | Delete one batch interference detection run. Requires `historyId`. |
+| `startApSpectralScan` | Start an environment (spectral) scan on an AP; its clients can lose service until it is stopped. Requires `apMac`. |
+| `stopApSpectralScan` | Stop an environment (spectral) scan so the AP returns to normal service. Requires `apMac`. |
 | `setApChannelLimit` | Updates AP channel-limit configuration with support checks and dry-run preview. Requires `apMac`. |
 | `setApConfig` | Updates documented AP configuration families with dry-run preview. Covers AP general, IP, IPv6, QoS, radio, service, load-balance, OFDMA, trunk, bridge, WLAN group, port, channel, AFC, and antenna settings. Setter-only families return planned payloads and an explicit warning when controller readback is unavailable. Requires `apMac`. |
 | `getSitesApsTrunkSetting` | Get trunk port setting for an AP. Requires `apMac`. |
@@ -689,6 +694,21 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `getApAfcStatus` | Get the AFC (6 GHz standard power) status of an AP. Requires `apMac`. |
 | `getApLanTraffic` | Get the wired LAN traffic counters of an AP. Requires `apMac`. |
 | `getApInterferenceDetectionStatus` | Get the interference detection status of an AP. Requires `apMac`. |
+| `listInterferenceDetectionAps` | List the APs that can run interference detection (an AP drops out while it scans). |
+| `getInterferenceDetectionUnsupportedAps` | Get the MACs of APs that cannot run interference detection. |
+| `getBatchInterferenceDetectionStatus` | Get the status of batch interference detection runs. Requires `historyIds`. |
+| `listInterferenceDetectionHistory` | List batch interference detection runs with their APs and checks. |
+| `listInterferenceDetectionHistoryAps` | List the APs of a batch run and what each can measure. Requires `historyId`. |
+| `getInterferenceDetectionHistoryChannelLoad` | Get the channel utilization one AP measured in a batch run. Requires `historyId` and `apMac`. |
+| `listInterferenceDetectionHistoryInterference` | List the non-Wi-Fi interference a batch run found. Requires `historyId`. |
+| `listInterferenceDetectionHistoryWifiInterference` | List the neighbouring Wi-Fi networks a batch run found, for every AP or one radio of one AP. Requires `historyId`. |
+| `getApChannelLoad` | Get the channel utilization from the latest interference detection on an AP. Requires `apMac`. |
+| `listApInterference` | List the non-Wi-Fi interference from the latest detection on an AP. Requires `apMac`. |
+| `listApWifiInterference` | List the neighbouring Wi-Fi networks from the latest detection on an AP. Requires `apMac`. |
+| `getApSpectralScanResult` | Get decoded results of a running environment (spectral) scan on an AP. Requires `apMac` and `times`. |
+| `getApSpectralScanHistory` | Get the decoded last environment (spectral) scan of an AP. Requires `apMac`. |
+| `exportInterferenceDetectionHistory` | Export the Wi-Fi networks a batch interference detection run found, as CSV text. Requires `historyId`. |
+| `exportApInterferenceDetection` | Export the Wi-Fi networks the latest interference detection on an AP found, as CSV text. Requires `apMac`. |
 | `getApL3Access` | Get the L3 access setting of an AP. Requires `apMac`. |
 | `getApLagConfig` | Get the uplink LAG setting of an AP, or whether it is unsupported. Requires `apMac`. |
 | `getApManagementWlan` | Get the management SSID of an AP. Requires `apMac`. |

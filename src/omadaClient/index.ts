@@ -55,6 +55,7 @@ import {
 import { GlobalSecurityOperations } from './globalSecurity.js';
 import { type authSurveyPayloadSchema, HotspotAdminOperations, type secondsRangeSchema, type VoucherGroupQuery } from './hotspotAdmin.js';
 import { InsightOperations, type SiteThreatListOptions } from './insight.js';
+import { type batchInterferenceDetectionSchema, InterferenceOperations, type interferenceChecksSchema } from './interference.js';
 import { LanServiceOperations, type lanMulticastPayloadSchema } from './lanServices.js';
 import { LogOperations, type LogQueryOptions } from './log.js';
 import { LogAdminOperations, type logNotificationBodySchema, type logSelectionSchema } from './logAdmin.js';
@@ -146,6 +147,7 @@ export class OmadaClient {
     private readonly vpnOps: VpnOperations;
     private readonly switchOps: SwitchOperations;
     private readonly apOps: ApOperations;
+    private readonly interferenceOps: InterferenceOperations;
     private readonly profileOps: ProfileOperations;
     private readonly siteServiceOps: SiteServiceOperations;
     private readonly wirelessOps: WirelessOperations;
@@ -212,6 +214,7 @@ export class OmadaClient {
         this.vpnOps = new VpnOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.switchOps = new SwitchOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.apOps = new ApOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.interferenceOps = new InterferenceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.profileOps = new ProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.siteServiceOps = new SiteServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.wirelessOps = new WirelessOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -2955,6 +2958,101 @@ export class OmadaClient {
         customHeaders?: CustomHeaders
     ): Promise<unknown> {
         return await this.clientOps.getClientIncidentCounts(payload, siteId, customHeaders);
+    }
+
+    // ---- Interference detection and spectral scan (InterferenceOperations) ----
+    public async listInterferenceDetectionAps(siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.interferenceOps.listInterferenceDetectionAps(siteId, h);
+    }
+
+    public async getInterferenceDetectionUnsupportedAps(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.interferenceOps.getInterferenceDetectionUnsupportedAps(siteId, h);
+    }
+
+    public async startBatchInterferenceDetection(
+        payload: z.input<typeof batchInterferenceDetectionSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.interferenceOps.startBatchInterferenceDetection(payload, siteId, h);
+    }
+
+    public async getBatchInterferenceDetectionStatus(historyIds: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.interferenceOps.getBatchInterferenceDetectionStatus(historyIds, siteId, h);
+    }
+
+    public async listInterferenceDetectionHistory(siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.interferenceOps.listInterferenceDetectionHistory(siteId, h);
+    }
+
+    public async listInterferenceDetectionHistoryAps(historyId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.interferenceOps.listInterferenceDetectionHistoryAps(historyId, siteId, h);
+    }
+
+    public async getInterferenceDetectionHistoryChannelLoad(historyId: string, apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.interferenceOps.getInterferenceDetectionHistoryChannelLoad(historyId, apMac, siteId, h);
+    }
+
+    public async listInterferenceDetectionHistoryInterference(historyId: string, siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.interferenceOps.listInterferenceDetectionHistoryInterference(historyId, siteId, h);
+    }
+
+    public async listInterferenceDetectionHistoryWifiInterference(
+        historyId: string,
+        filter: { apMac?: string; radioId?: number },
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown[]> {
+        return await this.interferenceOps.listInterferenceDetectionHistoryWifiInterference(historyId, filter, siteId, h);
+    }
+
+    public async exportInterferenceDetectionHistory(historyId: string, siteId?: string, h?: CustomHeaders): Promise<string> {
+        return await this.interferenceOps.exportInterferenceDetectionHistory(historyId, siteId, h);
+    }
+
+    public async exportApInterferenceDetection(apMac: string, siteId?: string, h?: CustomHeaders): Promise<string> {
+        return await this.interferenceOps.exportApInterferenceDetection(apMac, siteId, h);
+    }
+
+    public async deleteInterferenceDetectionHistory(historyId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.interferenceOps.deleteInterferenceDetectionHistory(historyId, siteId, h);
+    }
+
+    public async startApInterferenceDetection(
+        apMac: string,
+        payload: z.input<typeof interferenceChecksSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.interferenceOps.startApInterferenceDetection(apMac, payload, siteId, h);
+    }
+
+    public async getApChannelLoad(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.interferenceOps.getApChannelLoad(apMac, siteId, h);
+    }
+
+    public async listApInterference(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.interferenceOps.listApInterference(apMac, siteId, h);
+    }
+
+    public async listApWifiInterference(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.interferenceOps.listApWifiInterference(apMac, siteId, h);
+    }
+
+    public async startApSpectralScan(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.interferenceOps.startApSpectralScan(apMac, siteId, h);
+    }
+
+    public async stopApSpectralScan(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.interferenceOps.stopApSpectralScan(apMac, siteId, h);
+    }
+
+    public async getApSpectralScanResult(apMac: string, times: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.interferenceOps.getApSpectralScanResult(apMac, times, siteId, h);
+    }
+
+    public async getApSpectralScanHistory(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.interferenceOps.getApSpectralScanHistory(apMac, siteId, h);
     }
 
     // ---- Site profiles (ProfileOperations) ----
