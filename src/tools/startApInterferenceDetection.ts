@@ -20,7 +20,7 @@ export function registerStartApInterferenceDetectionTool(server: McpServer, clie
         'startApInterferenceDetection',
         {
             description:
-                'Start interference detection on one access point. At least one check must be enabled. The AP leaves its channel for a few minutes, so its clients can see short interruptions. Follow it with getApInterferenceDetectionStatus (status 2 while running), then listApWifiInterference, listApInterference and getApChannelLoad. Defaults to a preview; set dryRun:false to start once.',
+                'Start interference detection on one access point. At least one check must be enabled. The AP leaves its channel for a few minutes, so its clients can see short interruptions. Follow it with getApInterferenceDetectionStatus (status 2 while running), then listApWifiInterference, listApInterference and getApChannelLoad. A run whose APs report nothing (a check the AP cannot run, or an AP that does not answer) ends after about 15 minutes without results; listInterferenceDetectionHistoryAps shows what each AP supports. Defaults to a preview; set dryRun:false to start once.',
             inputSchema: inputSchema.shape,
             annotations: { destructiveHint: true },
         },

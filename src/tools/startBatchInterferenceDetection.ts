@@ -28,7 +28,7 @@ export function registerStartBatchInterferenceDetectionTool(server: McpServer, c
         'startBatchInterferenceDetection',
         {
             description:
-                'Start interference detection on the listed access points (only those; the controller options for every AP or all but some are not offered). At least one check must be enabled. Scanning APs leave their channel for a few minutes, so their clients can see short interruptions. The result carries the new historyId: follow it with getBatchInterferenceDetectionStatus, then read listInterferenceDetectionHistoryWifiInterference and related tools. Defaults to a preview; set dryRun:false to start once.',
+                'Start interference detection on the listed access points (only those; the controller options for every AP or all but some are not offered). At least one check must be enabled. Scanning APs leave their channel for a few minutes, so their clients can see short interruptions. The result carries the new historyId: follow it with getBatchInterferenceDetectionStatus, then read listInterferenceDetectionHistoryWifiInterference and related tools. A run whose APs report nothing (a check the AP cannot run, or an AP that does not answer) ends after about 15 minutes without results; listInterferenceDetectionHistoryAps shows what each AP supports. Defaults to a preview; set dryRun:false to start once.',
             inputSchema: inputSchema.shape,
             annotations: { destructiveHint: true },
         },
