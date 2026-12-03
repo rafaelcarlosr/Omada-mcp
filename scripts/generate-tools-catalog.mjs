@@ -247,6 +247,7 @@ const SITE_HELPER_FILES = new Set([
     'lanServices.ts',
     'serviceSettings.ts',
     'portals.ts',
+    'interference.ts',
 ]);
 for (const file of readdirSync(clientDir).filter((name) => name.endsWith('.ts') && name !== 'requestSchemas.ts')) {
     const text = readFileSync(join(clientDir, file), 'utf8');
@@ -278,11 +279,14 @@ for (const file of readdirSync(clientDir).filter((name) => name.endsWith('.ts') 
         }
         continue;
     }
-    for (const match of text.matchAll(/this\.(send|list)\(/g)) {
+    // download(siteId, suffix) GETs a /files/sites export.
+    for (const match of text.matchAll(/this\.(send|list|download)\(/g)) {
         const { args } = callArguments(text, match.index + match[0].length - 1);
         const consts = localConsts(text, match.index);
-        const [method, suffixArg, versionArg] = match[1] === 'send' ? [args[0].slice(1, -1), args[2], args[5]] : ['GET', args[1], args[3]];
-        const templates = candidates(suffixArg ?? '', consts).map((suffix) => `/sites/\${siteId}${suffix}`);
+        const [method, suffixArg, versionArg] =
+            match[1] === 'send' ? [args[0].slice(1, -1), args[2], args[5]] : ['GET', args[1], match[1] === 'list' ? args[3] : undefined];
+        const prefix = match[1] === 'download' ? '/files/sites/' : '/sites/';
+        const templates = candidates(suffixArg ?? '', consts).map((suffix) => `${prefix}\${siteId}${suffix}`);
         addRoute(method.toUpperCase(), versionsOf(versionArg), templates, file, consts, memberAt(members, match.index));
     }
 }
