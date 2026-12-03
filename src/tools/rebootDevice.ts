@@ -16,7 +16,7 @@ export function registerRebootDeviceTool(server: McpServer, client: Client): voi
         'rebootDevice',
         {
             description:
-                'Reboot one adopted gateway, switch or AP. The device must be in the site device list. Everything behind it loses connectivity until it is back (an EAP610 took about 3.5 minutes to reconnect). The reboot has no readable end state: listDevices shows detailStatus 13 while it restarts, then 14 (connected) with a reset uptime. Defaults to a preview of the target; set dryRun:false to send once.',
+                'Reboot one adopted gateway, switch or AP. The device must be in the site device list. Everything behind it loses connectivity until it is back (in the lab an EAP610 took about 3.5 minutes to reconnect, an SG2008P about 2.5, and APs it powers over PoE restart with it). The reboot has no readable end state: listDevices shows detailStatus 13 while it restarts, then 14 (connected) with a reset uptime. Defaults to a preview of the target; set dryRun:false to send once.',
             inputSchema: inputSchema.shape,
             annotations: { destructiveHint: true },
         },

@@ -92,6 +92,27 @@ export class RequestHandler {
     }
 
     /**
+     * POST one file as a multipart/form-data part. The client's JSON default content type would
+     * make axios serialise the form as JSON, so the multipart type is set explicitly; axios adds
+     * the boundary.
+     */
+    public async postFile<T>(
+        path: string,
+        field: string,
+        file: { fileName: string; content: Buffer },
+        params?: Record<string, unknown>,
+        customHeaders?: CustomHeaders
+    ): Promise<T> {
+        const form = new FormData();
+        form.append(field, new Blob([new Uint8Array(file.content)]), file.fileName);
+        return await this.request<T>(
+            { method: 'POST', url: path, params, data: form, headers: { 'Content-Type': 'multipart/form-data' } },
+            true,
+            customHeaders
+        );
+    }
+
+    /**
      * Make a DELETE request to the Omada API.
      */
     public async delete<T>(path: string, customHeaders?: CustomHeaders): Promise<T> {

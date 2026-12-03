@@ -99,6 +99,23 @@ describe('RequestHandler', () => {
         expect(http.request).toHaveBeenLastCalledWith(expect.objectContaining({ headers: expect.objectContaining({ Accept: 'application/json' }) }));
         expect(logger.info).toHaveBeenCalledWith('Omada request', expect.objectContaining({ method: 'GET', url: 'unknown-url' }));
     });
+    it('posts one file as a multipart part with query params and headers', async () => {
+        const file = { fileName: 'ca.pem', content: Buffer.from('PEM') };
+        await expect(settle(handler.postFile('/upload', 'file', file, { data: 'ca.pem' }, { 'X-Request-ID': 'r1' }))).resolves.toEqual(success);
+        const config = http.request.mock.lastCall?.[0] as {
+            method: string;
+            url: string;
+            params: unknown;
+            data: FormData;
+            headers: Record<string, string>;
+        };
+        expect(config).toMatchObject({ method: 'POST', url: '/upload', params: { data: 'ca.pem' } });
+        expect(config.headers).toMatchObject({ 'Content-Type': 'multipart/form-data', 'X-Request-ID': 'r1' });
+        const part = config.data.get('file') as File;
+        expect(part.name).toBe('ca.pem');
+        expect(Buffer.from(await part.arrayBuffer()).toString()).toBe('PEM');
+    });
+
     it('paces five concurrent dispatches separately even after cold authentication', async () => {
         const starts: number[] = [];
         auth.getAccessToken.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve('token'), 500)));

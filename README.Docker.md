@@ -77,6 +77,7 @@ docker run --rm -it \
 | `OMADA_SITE_ID` | No | - | Optional default site ID. When omitted and no tool-level site ID is supplied, a single available site is selected automatically; zero or multiple sites return an error. |
 | `OMADA_STRICT_SSL` | No | `true` | Enforce TLS certificate validation |
 | `OMADA_CA_FILE` | No | - | PEM private CA bundle path; retains hostname verification. Mount the file read-only in Docker. |
+| `OMADA_UPLOAD_DIR` | No | - | Absolute path of a directory the certificate upload tools may read files from (required for private keys). Paths outside it are refused. Mount it read-only in Docker. |
 | `OMADA_TIMEOUT` | No | `30000` | HTTP timeout in milliseconds |
 
 ### Capability and Logging
@@ -185,6 +186,13 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `createPpskProfile` | Create a private-PSK profile with manual or generated PSKs. | `profiles:rw` |
 | `updatePpskProfile` | Change a PPSK profile; existing PSKs are kept unless replaced. | `profiles:rw` |
 | `deletePpskProfile` | Delete a PPSK profile. | `profiles:rw` |
+| `uploadCaCertFile` | Upload a CA certificate (PEM text, base64 DER, or a file in `OMADA_UPLOAD_DIR`) and return its file id. | `profiles:rw` |
+| `uploadClientCertFile` | Upload a client certificate (PEM text, base64 DER, or a file in `OMADA_UPLOAD_DIR`) and return its file id. | `profiles:rw` |
+| `uploadClientPrivateKeyFile` | Upload a client private key from a file in `OMADA_UPLOAD_DIR`; the key is never a tool argument. | `profiles:rw` |
+| `createCertProfile` | Create a CA or client certificate profile from uploaded file ids. | `profiles:rw` |
+| `updateCertProfile` | Rename a certificate profile or point it at new files; its type cannot change. | `profiles:rw` |
+| `deleteCertProfile` | Delete a certificate profile and its files. | `profiles:rw` |
+| `deleteCertProfileFile` | Delete an uploaded certificate file that no profile uses. | `profiles:rw` |
 | `addPpskEntries` | Add PSK entries to a PPSK profile. | `profiles:rw` |
 | `deletePpskEntries` | Delete PSK entries from a PPSK profile by name. | `profiles:rw` |
 | `refreshTopology` | Ask the controller to rediscover the site topology. | `insights:rw` |
@@ -1056,6 +1064,8 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `getUserRoleProfile` | Get user role profiles from the controller (global, no siteId). |
 | `getPortalProfile` | Get captive portal profiles for a site. |
 | `listApnProfiles` | List APN profiles used by LTE/5G gateways. Passwords are masked. |
+| `listCertProfiles` | List certificate profiles (CA and client certificates) with their file ids, MD5s and expiry. |
+| `getCertProfile` | Show the parsed certificate of one profile: issuer, subject, serial, validity, key size. |
 | `listWifiCallingProfiles` | List Wi-Fi calling profiles with their carriers and ePDG servers. |
 | `listOuiProfileSummaries` | List every OUI profile as id and name (`wireless-auth`). |
 | `listSwitchOuiRules` | List switch OUI-based VLAN rules. Returns every page. |

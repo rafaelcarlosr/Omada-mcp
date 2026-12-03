@@ -23,7 +23,7 @@ import type {
     RateLimitProfile,
     ThreatInfo,
 } from '../types/index.js';
-
+import { readUploadFile, type UploadFile } from '../utils/uploadFile.js';
 import { AccountOperations } from './account.js';
 import { ActionOperations } from './actions.js';
 import { ApOperations } from './aps.js';
@@ -73,6 +73,8 @@ import { NetworkSecurityOperations } from './networkSecurity.js';
 import { PortalOperations } from './portals.js';
 import {
     type bonjourServicePayloadSchema,
+    type CertProfileFileKind,
+    type certProfilePayloadSchema,
     type ouiProfilePayloadSchema,
     ProfileOperations,
     type serviceTypePayloadSchema,
@@ -171,8 +173,11 @@ export class OmadaClient {
 
     private readonly omadacId: string;
 
+    private readonly uploadDir?: string;
+
     constructor(options: OmadaClientOptions) {
         this.omadacId = options.omadacId;
+        this.uploadDir = options.uploadDir;
 
         const axiosOptions: AxiosRequestConfig = {
             baseURL: options.baseUrl,
@@ -3051,6 +3056,44 @@ export class OmadaClient {
     }
 
     // ---- Site profiles (ProfileOperations) ----
+    /** Read a file from OMADA_UPLOAD_DIR for an upload tool; refused when uploads are not configured. */
+    public async readUploadFile(path: string): Promise<UploadFile> {
+        return await readUploadFile(this.uploadDir, path);
+    }
+
+    public async listCertProfiles(type?: number, siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.profileOps.listCertProfiles(type, siteId, h);
+    }
+
+    public async getCertProfile(certId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.profileOps.getCertProfile(certId, siteId, h);
+    }
+
+    public async createCertProfile(payload: z.input<typeof certProfilePayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.profileOps.createCertProfile(payload, siteId, h);
+    }
+
+    public async updateCertProfile(
+        certId: string,
+        payload: z.input<typeof certProfilePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.profileOps.updateCertProfile(certId, payload, siteId, h);
+    }
+
+    public async deleteCertProfile(certId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.profileOps.deleteCertProfile(certId, siteId, h);
+    }
+
+    public async deleteCertProfileFile(fileId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.profileOps.deleteCertProfileFile(fileId, siteId, h);
+    }
+
+    public async uploadCertProfileFile(kind: CertProfileFileKind, file: UploadFile, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.profileOps.uploadCertProfileFile(kind, file, siteId, h);
+    }
+
     public async createRateLimitProfile(
         payload: z.input<typeof schemas.createRateLimitProfileOpenApiVOSchema>,
         siteId?: string,

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     bonjourServicePayloadSchema,
+    certProfilePayloadSchema,
     ouiProfilePayloadSchema,
     ProfileOperations,
     serviceTypePayloadSchema,
@@ -28,6 +29,7 @@ type Ops = InstanceType<typeof ProfileOperations>;
 const rateLimit = { name: 'guests', downLimitEnable: true, downLimit: 1000, upLimitEnable: false };
 const serviceType = { name: 'web', protocol: 0, sourceStartPort: 0, sourceEndPort: 65535, destStartPort: 80, destEndPort: 81 };
 const bonjour = { name: 'printers', serviceIds: ['_ipp._tcp.local'] };
+const caProfile = { name: 'corp-ca', type: 0, format: 0, caCertFileId: 'f1' };
 const apn = { name: 'carrier', pdpType: 0, apnType: 0, apn: 'internet', authentication: 0 };
 const wifiCalling = { name: 'voice', carrierList: [{ carrierName: 'C', epdgs: [{ qosPriority: 1, type: 1, ip: '192.0.2.1' }] }] };
 const oui = { name: 'phones', ouiCombine: [{ oui: '00-1B-63' }] };
@@ -146,6 +148,44 @@ const cases: { method: keyof Ops; args: unknown[]; http: string; route: string; 
         url: '/switch-oui-rules/switches/support-auto-add-vlan?page=1&pageSize=10',
     },
     {
+        method: 'getCertProfile',
+        args: ['c1'],
+        http: 'GET',
+        route: '/setting/profiles/cert-profiles/{certId}',
+        url: '/setting/profiles/cert-profiles/c1',
+    },
+    {
+        method: 'createCertProfile',
+        args: [caProfile],
+        http: 'POST',
+        route: '/setting/profiles/cert-profiles',
+        url: '/setting/profiles/cert-profiles',
+        body: caProfile,
+    },
+    {
+        method: 'updateCertProfile',
+        args: ['c1', caProfile],
+        http: 'POST',
+        route: '/setting/profiles/cert-profiles/{certId}',
+        url: '/setting/profiles/cert-profiles/c1',
+        body: caProfile,
+    },
+    {
+        method: 'deleteCertProfile',
+        args: ['c1'],
+        http: 'DELETE',
+        route: '/setting/profiles/cert-profiles/{certId}',
+        url: '/setting/profiles/cert-profiles/c1',
+    },
+    {
+        method: 'deleteCertProfileFile',
+        args: ['f9'],
+        http: 'POST',
+        route: '/setting/profiles/cert-profiles/delete-file',
+        url: '/setting/profiles/cert-profiles/delete-file',
+        body: { fileId: 'f9' },
+    },
+    {
         method: 'getSwitchOuiAutoAddVlan',
         args: [],
         http: 'GET',
@@ -195,6 +235,39 @@ describe('omadaClient/profiles', () => {
         expect(request.fetchPaginated).toHaveBeenCalledWith(`/openapi/v1/cid/sites/site-1${route}`, {}, undefined);
     });
 
+    it('lists certificate profiles 100 per page, optionally by type', async () => {
+        expect(spec.paths['/openapi/v1/{omadacId}/sites/{siteId}/setting/profiles/cert-profiles']?.get).toBeTruthy();
+        await expect(operations.listCertProfiles()).resolves.toEqual([{ id: 'x' }]);
+        expect(request.fetchPaginated).toHaveBeenLastCalledWith('/openapi/v1/cid/sites/site-1/setting/profiles/cert-profiles', {}, undefined, 100);
+        await operations.listCertProfiles(1, 'site-9');
+        expect(request.fetchPaginated).toHaveBeenLastCalledWith(
+            '/openapi/v1/cid/sites/site-9/setting/profiles/cert-profiles',
+            { 'filters.type': 1 },
+            undefined,
+            100
+        );
+    });
+
+    it.each([
+        ['ca-cert', 'ca.pem'],
+        ['client-cert', 'client.pem'],
+        ['client-private-key', 'client.key'],
+    ] as const)('uploads %s files as multipart under /files', async (kind, fileName) => {
+        const route = `/openapi/v1/{omadacId}/files/sites/{siteId}/setting/profiles/cert-profiles/${kind}`;
+        expect(spec.paths[route]?.post).toBeTruthy();
+        const postFile = vi.fn().mockResolvedValue({ errorCode: 0, result: { fileId: 'f1' } });
+        operations = new ProfileOperations({ ...request, postFile } as never, site as never, buildPath);
+        const file = { fileName, content: Buffer.from('x') };
+        await expect(operations.uploadCertProfileFile(kind, file, 'site-9', { 'X-Request-ID': 'r1' })).resolves.toEqual({ fileId: 'f1' });
+        expect(postFile).toHaveBeenCalledWith(
+            `/openapi/v1/cid/files/sites/site-9/setting/profiles/cert-profiles/${kind}`,
+            'file',
+            file,
+            { data: fileName },
+            { 'X-Request-ID': 'r1' }
+        );
+    });
+
     it('rejects blank ids and invalid bodies before sending', async () => {
         await expect(operations.deleteApnProfile(' ')).rejects.toThrow('An identifier is required.');
         await expect(operations.createRateLimitProfile({ ...rateLimit, extra: 1 } as never)).rejects.toThrow();
@@ -217,6 +290,32 @@ describe('omadaClient/profiles', () => {
                 'sourceStartPort is required for protocol 0.'
             );
             expect(() => serviceTypePayloadSchema.parse({ name: 'x', protocol: 9 })).toThrow('protocol must be 0 TCP');
+        });
+
+        it('requires the file ids of the certificate profile type and refuses the others', () => {
+            expect(certProfilePayloadSchema.safeParse(caProfile).success).toBe(true);
+            expect(
+                certProfilePayloadSchema.safeParse({
+                    name: 'c',
+                    type: 1,
+                    format: 1,
+                    clientCertFileId: 'a',
+                    privateKeyFileId: 'b',
+                    privateKeyPassword: 'p',
+                }).success
+            ).toBe(true);
+            const issues = (value: unknown): string[] => {
+                const result = certProfilePayloadSchema.safeParse(value);
+                return result.success ? [] : result.error.issues.map((issue) => issue.path.join('.'));
+            };
+            expect(issues({ name: 'c', type: 0, format: 0 })).toEqual(['caCertFileId']);
+            expect(issues({ ...caProfile, clientCertFileId: 'a', privateKeyFileId: 'b', privateKeyPassword: 'p' })).toEqual([
+                'clientCertFileId',
+                'privateKeyFileId',
+                'privateKeyPassword',
+            ]);
+            expect(issues({ name: 'c', type: 1, format: 0, caCertFileId: 'a' })).toEqual(['clientCertFileId', 'privateKeyFileId', 'caCertFileId']);
+            expect(issues({ ...caProfile, type: 2, format: 3 })).toEqual(['format', 'type']);
         });
 
         it('accepts real Bonjour service IDs, up to three', () => {
