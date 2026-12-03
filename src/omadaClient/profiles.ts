@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { CustomHeaders, OmadaApiResponse } from '../types/index.js';
+import type { UploadFile } from '../utils/uploadFile.js';
 import type { RequestHandler } from './request.js';
 import * as schemas from './requestSchemas.js';
 import type { SiteOperations } from './site.js';
@@ -28,6 +29,28 @@ export const serviceTypePayloadSchema = schemas.gatewayQosServiceOpenApiVOSchema
         if (value[key] === undefined && allowed.includes(key)) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: `${key} is required for protocol ${value.protocol}.` });
         }
+    }
+});
+
+/**
+ * Certificate profile. The spec leaves the file ids optional, but a CA profile (type 0) needs caCertFileId and a
+ * client profile (type 1) needs clientCertFileId and privateKeyFileId; ids of the other type are refused.
+ */
+export const certProfilePayloadSchema = schemas.certProfileRequestOpenApiVOSchema.superRefine((value, ctx) => {
+    const issue = (path: string, message: string): void => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+    if (value.format !== 0 && value.format !== 1) issue('format', 'format must be 0 (X.509) or 1 (DER).');
+    if (value.type === 0) {
+        if (!value.caCertFileId) issue('caCertFileId', 'A CA certificate profile needs caCertFileId from uploadCaCertFile.');
+        for (const key of ['clientCertFileId', 'privateKeyFileId', 'privateKeyPassword'] as const) {
+            if (value[key] !== undefined) issue(key, `${key} does not apply to a CA certificate profile.`);
+        }
+    } else if (value.type === 1) {
+        if (!value.clientCertFileId) issue('clientCertFileId', 'A client certificate profile needs clientCertFileId from uploadClientCertFile.');
+        if (!value.privateKeyFileId)
+            issue('privateKeyFileId', 'A client certificate profile needs privateKeyFileId from uploadClientPrivateKeyFile.');
+        if (value.caCertFileId !== undefined) issue('caCertFileId', 'caCertFileId does not apply to a client certificate profile.');
+    } else {
+        issue('type', 'type must be 0 (CA certificate) or 1 (client certificate).');
     }
 });
 
@@ -70,6 +93,9 @@ export const ouiProfilePayloadSchema = schemas.ouiProfileOpenApiVOSchema
     }));
 
 type In<S extends z.ZodTypeAny> = z.input<S>;
+
+/** Certificate profile file kinds, by the upload route each uses. */
+export type CertProfileFileKind = 'ca-cert' | 'client-cert' | 'client-private-key';
 
 /**
  * Site profiles that need no adopted device: rate limit, gateway QoS service types, Bonjour services,
@@ -210,6 +236,40 @@ export class ProfileOperations {
     }
     public async deleteOuiProfile(ouiId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.send('DELETE', siteId, `/oui-profiles/${seg(ouiId)}`, undefined, h);
+    }
+
+    // ---- Certificate profiles ----
+    public async listCertProfiles(type?: number, siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        const path = await this.sitePath(siteId, '/setting/profiles/cert-profiles');
+        // 6.3 refuses pageSize above 100 on this list.
+        return await this.request.fetchPaginated<unknown>(path, type === undefined ? {} : { 'filters.type': type }, h, 100);
+    }
+    public async getCertProfile(certId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.send('GET', siteId, `/setting/profiles/cert-profiles/${seg(certId)}`, undefined, h);
+    }
+    public async createCertProfile(payload: In<typeof certProfilePayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.send('POST', siteId, '/setting/profiles/cert-profiles', certProfilePayloadSchema.parse(payload), h);
+    }
+    public async updateCertProfile(
+        certId: string,
+        payload: In<typeof certProfilePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.send('POST', siteId, `/setting/profiles/cert-profiles/${seg(certId)}`, certProfilePayloadSchema.parse(payload), h);
+    }
+    public async deleteCertProfile(certId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.send('DELETE', siteId, `/setting/profiles/cert-profiles/${seg(certId)}`, undefined, h);
+    }
+    public async deleteCertProfileFile(fileId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        const body = schemas.certProfileFileIdVOSchema.parse({ fileId: idSchema.parse(fileId) });
+        return await this.send('POST', siteId, '/setting/profiles/cert-profiles/delete-file', body, h);
+    }
+    /** Upload one certificate profile file; the controller names it after the multipart file name. */
+    public async uploadCertProfileFile(kind: CertProfileFileKind, file: UploadFile, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        const resolvedSiteId = await this.site.resolveSiteId(siteId);
+        const path = this.buildPath(`/files/sites/${encodeURIComponent(resolvedSiteId)}/setting/profiles/cert-profiles/${kind}`);
+        return this.request.ensureSuccess(await this.request.postFile<OmadaApiResponse<unknown>>(path, 'file', file, { data: file.fileName }, h));
     }
 
     // ---- Switch OUI-based VLAN reads ----

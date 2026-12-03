@@ -31,8 +31,11 @@ const SENSITIVE_KEY_SUBSTRINGS = [
 /**
  * Check if a key name indicates sensitive data.
  */
-/** Setting names that contain a sensitive substring but hold no secret (the firewall synCookies flag). */
-const NON_SENSITIVE_KEYS = new Set(['syncookies']);
+/**
+ * Names that contain a sensitive substring but hold no secret: the firewall synCookies flag, and the
+ * controller's id, file name and MD5 of a stored certificate private key (the key itself is never returned).
+ */
+const NON_SENSITIVE_KEYS = new Set(['syncookies', 'privatekeyfileid', 'privatekeyfilename', 'privatekeyfilemd5']);
 
 export function isSensitiveKey(key: string): boolean {
     const normalized = key.toLowerCase();

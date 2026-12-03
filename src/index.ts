@@ -53,6 +53,7 @@ async function main(): Promise<void> {
             siteId: config.siteId,
             strictSsl: config.strictSsl,
             caFile: config.caFile,
+            uploadDir: config.uploadDir,
             requestTimeout: config.requestTimeout,
         };
         const client = new OmadaClient(omadaConfig);

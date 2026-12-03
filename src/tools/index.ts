@@ -27,6 +27,7 @@ import { registerCreateApGroupTool } from './createApGroup.js';
 import { registerCreateApnProfileTool } from './createApnProfile.js';
 import { registerCreateApOuiRuleTool } from './createApOuiRule.js';
 import { registerCreateAuthSurveyTool } from './createAuthSurvey.js';
+import { registerCreateCertProfileTool } from './createCertProfile.js';
 import { registerCreateDashboardTabTool } from './createDashboardTab.js';
 import { registerCreateDdnsEntryTool } from './createDdnsEntry.js';
 import { registerCreateDhcpReservationTool } from './createDhcpReservation.js';
@@ -93,6 +94,8 @@ import { registerDeleteAppControlRuleTool } from './deleteAppControlRule.js';
 import { registerDeleteAuthedRecordTool } from './deleteAuthedRecord.js';
 import { registerDeleteAuthSurveyTool } from './deleteAuthSurvey.js';
 import { registerDeleteBandwidthControlRuleTool } from './deleteBandwidthControlRule.js';
+import { registerDeleteCertProfileTool } from './deleteCertProfile.js';
+import { registerDeleteCertProfileFileTool } from './deleteCertProfileFile.js';
 import { registerDeleteClientToSiteVpnClientTool } from './deleteClientToSiteVpnClient.js';
 import { registerDeleteClientToSiteVpnServerTool } from './deleteClientToSiteVpnServer.js';
 import { registerDeleteDashboardTabTool } from './deleteDashboardTab.js';
@@ -239,6 +242,7 @@ import { registerGetCaptureStatusTool } from './getCaptureStatus.js';
 import { registerGetCategoryAppTrafficTool } from './getCategoryAppTraffic.js';
 import { registerGetCategoryClientTrafficTool } from './getCategoryClientTraffic.js';
 import { registerGetCertificateTool } from './getCertificate.js';
+import { registerGetCertProfileTool } from './getCertProfile.js';
 import { registerGetChannelLimitSettingTool } from './getChannelLimitSetting.js';
 import { registerGetChannelsTool } from './getChannels.js';
 import { registerGetClientTool } from './getClient.js';
@@ -596,6 +600,7 @@ import { registerListBlockedAppsTool } from './listBlockedApps.js';
 import { registerListBlockedCountriesTool } from './listBlockedCountries.js';
 import { registerListCaptureCapableDevicesTool } from './listCaptureCapableDevices.js';
 import { registerListCaptureInterfacesTool } from './listCaptureInterfaces.js';
+import { registerListCertProfilesTool } from './listCertProfiles.js';
 import { registerListClientsTool } from './listClients.js';
 import { registerListClientsActivityTool } from './listClientsActivity.js';
 import { registerListClientsPastConnectionsTool } from './listClientsPastConnections.js';
@@ -848,6 +853,7 @@ import { registerUpdateApGroupTool } from './updateApGroup.js';
 import { registerUpdateApnProfileTool } from './updateApnProfile.js';
 import { registerUpdateApOuiRuleTool } from './updateApOuiRule.js';
 import { registerUpdateAuthSurveyTool } from './updateAuthSurvey.js';
+import { registerUpdateCertProfileTool } from './updateCertProfile.js';
 import { registerUpdateClientToSiteVpnClientTool } from './updateClientToSiteVpnClient.js';
 import { registerUpdateClientToSiteVpnServerTool } from './updateClientToSiteVpnServer.js';
 import { registerUpdateDdnsEntryTool } from './updateDdnsEntry.js';
@@ -906,6 +912,9 @@ import { registerUpdateWebhookTool } from './updateWebhook.js';
 import { registerUpdateWifiCallingProfileTool } from './updateWifiCallingProfile.js';
 import { registerUpdateWireguardTool } from './updateWireguard.js';
 import { registerUpdateWlanGroupTool } from './updateWlanGroup.js';
+import { registerUploadCaCertFileTool } from './uploadCaCertFile.js';
+import { registerUploadClientCertFileTool } from './uploadClientCertFile.js';
+import { registerUploadClientPrivateKeyFileTool } from './uploadClientPrivateKeyFile.js';
 
 // ---------------------------------------------------------------------------
 // Tool registry: each entry maps a register-function to its category and
@@ -1649,6 +1658,15 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerCreatePpskProfileTool, category: 'profiles', permission: 'write' },
     { fn: registerUpdatePpskProfileTool, category: 'profiles', permission: 'write' },
     { fn: registerDeletePpskProfileTool, category: 'profiles', permission: 'write' },
+    { fn: registerListCertProfilesTool, category: 'profiles', permission: 'read' },
+    { fn: registerGetCertProfileTool, category: 'profiles', permission: 'read' },
+    { fn: registerUploadCaCertFileTool, category: 'profiles', permission: 'write' },
+    { fn: registerUploadClientCertFileTool, category: 'profiles', permission: 'write' },
+    { fn: registerUploadClientPrivateKeyFileTool, category: 'profiles', permission: 'write' },
+    { fn: registerCreateCertProfileTool, category: 'profiles', permission: 'write' },
+    { fn: registerUpdateCertProfileTool, category: 'profiles', permission: 'write' },
+    { fn: registerDeleteCertProfileTool, category: 'profiles', permission: 'write' },
+    { fn: registerDeleteCertProfileFileTool, category: 'profiles', permission: 'write' },
     { fn: registerAddPpskEntriesTool, category: 'profiles', permission: 'write' },
     { fn: registerDeletePpskEntriesTool, category: 'profiles', permission: 'write' },
     { fn: registerListRebootSchedulesTool, category: 'schedules', permission: 'read' },

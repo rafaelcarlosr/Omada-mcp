@@ -115,6 +115,7 @@ export async function startHttpServer(config: EnvironmentConfig): Promise<void> 
         siteId: config.siteId,
         strictSsl: config.strictSsl,
         caFile: config.caFile,
+        uploadDir: config.uploadDir,
         requestTimeout: config.requestTimeout,
     };
 
