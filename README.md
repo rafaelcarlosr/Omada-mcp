@@ -665,7 +665,7 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 Site listing, client monitoring, and client-level operational controls (rate limits, block/unblock, reconnect).
 
 <details>
-<summary>Read tools (37)</summary>
+<summary>Read tools (38)</summary>
 
 | Tool | Description |
 |---|---|
@@ -686,6 +686,7 @@ Site listing, client monitoring, and client-level operational controls (rate lim
 | `listSiteTemplateBoundSites` | Sites bound to a template with sync status and overrides (paginated). |
 | `listSitesAvailableForTemplate` | Sites that can be bound to a template (paginated). |
 | `getSiteDetail` | Get detailed information about a site, including name, region, timezone, and configuration. |
+| `getSitesStatistic` | Get device, client, health and upgrade counts of up to 100 sites. Requires `siteIds`. |
 | `getSiteDeviceAccount` | Get device account settings for a site. |
 | `getSiteNtpStatus` | Get NTP server status and configuration for a site. |
 | `getSiteRememberSetting` | Get the remember device setting for a site. |
@@ -742,11 +743,12 @@ Site listing, client monitoring, and client-level operational controls (rate lim
 Device inventory, per-device detail (switches, gateways, APs), firmware, cable tests, and device configuration.
 
 <details>
-<summary>Read tools (138)</summary>
+<summary>Read tools (141)</summary>
 
 | Tool | Description |
 |---|---|
 | `listDevices` | Lists provisioned devices for a given site. |
+| `getDeviceStatistics` | Get 5-minute, hourly or daily statistics samples of an AP, gateway, switch or OLT. Requires `deviceMac`, `deviceType`, `granularity`, `start`, `end`, `attrs`. |
 | `getDevice` | [DEPRECATED] Use `listDevices` instead and filter results client-side. This tool filters the site device list in-process; there is no dedicated device-detail endpoint. |
 | `searchDevices` | Searches for devices globally across all sites the user has access to. |
 | `listDevicesStats` | Queries statistics for global adopted devices with pagination and filtering. |
@@ -785,6 +787,8 @@ Device inventory, per-device detail (switches, gateways, APs), firmware, cable t
 | `getSwitchesCommonNetworks` | Get the networks present on every one of several switches. Requires `switchMacs`. |
 | `getSwitchesHealthTimeline` | Get the health score timeline of several switches. Requires `switchMacs`, `start`, `end`. |
 | `getSwitchPortLayouts` | Get the front-panel port layout of switch models with a non-standard layout (controller-wide). |
+| `getSwitchStatistics` | Get the statistics view of a switch: ports, link, PoE, traffic and uplink. Requires `switchMac`. |
+| `getSwitchStatisticsChart` | Get 5-minute CPU, memory and per-port traffic samples of a switch. Requires `switchMac`, `start`, `end`, `attrs`. |
 | `listSwitchLldpNeighbors` | List LLDP neighbors per port of a switch (uplinks, APs). |
 | `listSwitchInterfaces` | List the VLAN interfaces of a switch. |
 | `getSwitchInterfacesBrief` | Get the brief list of a switch's VLAN interfaces. |

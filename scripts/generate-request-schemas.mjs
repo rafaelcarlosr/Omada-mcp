@@ -42,6 +42,7 @@ const TARGETS = [
         file: '02-organization.json',
         suffix: '02',
         names: [
+            'SiteStatisticList',
             'CreateSiteEntity',
             'UpdateSiteEntity',
             'CreateSiteTagOpenApiVO',

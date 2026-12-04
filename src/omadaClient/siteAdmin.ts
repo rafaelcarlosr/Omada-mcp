@@ -45,6 +45,15 @@ export class SiteAdminOperations {
         return await this.call({ url: this.buildPath(`/sites/${seg(siteId)}`), method: 'DELETE' }, h);
     }
 
+    /** Device, client, health and upgrade counts of up to 100 sites of this controller. */
+    public async getSitesStatistic(omadacId: string, siteIds: string[], h?: CustomHeaders): Promise<unknown> {
+        const omadaAndSiteIds = siteIdsSchema.parse(siteIds).map((siteId) => ({ omadacId, siteId }));
+        return await this.call(
+            { url: this.buildPath('/sites/statistic'), method: 'POST', data: schemas.siteStatisticList02Schema.parse({ omadaAndSiteIds }) },
+            h
+        );
+    }
+
     // ---- Site tags ----
     public async listSiteTags(h?: CustomHeaders): Promise<unknown> {
         return await this.call({ url: this.buildPath('/sites/tags'), method: 'GET' }, h);

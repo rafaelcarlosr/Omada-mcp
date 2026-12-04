@@ -57,6 +57,7 @@ import {
 } from './controllerSettings.js';
 import { DashboardOperations, type secondsRangeSchema as dashboardRangeSchema } from './dashboard.js';
 import { DeviceOperations } from './device.js';
+import { DeviceStatsOperations, type deviceStatQuerySchema, type statDeviceTypeSchema } from './deviceStats.js';
 import {
     type aclOrderTypeSchema,
     FirewallMaintenanceOperations,
@@ -193,6 +194,7 @@ export class OmadaClient {
     private readonly switchQosOps: SwitchQosOperations;
     private readonly switchSecurityOps: SwitchSecurityOperations;
     private readonly switchRoutingOps: SwitchRoutingOperations;
+    private readonly deviceStatsOps: DeviceStatsOperations;
     private readonly profileOps: ProfileOperations;
     private readonly siteServiceOps: SiteServiceOperations;
     private readonly wirelessOps: WirelessOperations;
@@ -264,6 +266,7 @@ export class OmadaClient {
         this.switchQosOps = new SwitchQosOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.switchSecurityOps = new SwitchSecurityOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.switchRoutingOps = new SwitchRoutingOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.deviceStatsOps = new DeviceStatsOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.profileOps = new ProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.siteServiceOps = new SiteServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.wirelessOps = new WirelessOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -3107,6 +3110,49 @@ export class OmadaClient {
         customHeaders?: CustomHeaders
     ): Promise<unknown> {
         return await this.clientOps.getClientIncidentCounts(payload, siteId, customHeaders);
+    }
+
+    // ---- Device statistics (DeviceStatsOperations) ----
+    public async getDeviceStats5Min(
+        deviceMac: string,
+        deviceType: z.input<typeof statDeviceTypeSchema>,
+        query: z.input<typeof deviceStatQuerySchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.deviceStatsOps.getDeviceStats5Min(deviceMac, deviceType, query, siteId, h);
+    }
+    public async getDeviceStatsHourly(
+        deviceMac: string,
+        deviceType: z.input<typeof statDeviceTypeSchema>,
+        query: z.input<typeof deviceStatQuerySchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.deviceStatsOps.getDeviceStatsHourly(deviceMac, deviceType, query, siteId, h);
+    }
+    public async getDeviceStatsDaily(
+        deviceMac: string,
+        deviceType: z.input<typeof statDeviceTypeSchema>,
+        query: z.input<typeof deviceStatQuerySchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.deviceStatsOps.getDeviceStatsDaily(deviceMac, deviceType, query, siteId, h);
+    }
+    public async getSwitchStatistics(switchMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceStatsOps.getSwitchStatistics(switchMac, siteId, h);
+    }
+    public async getSwitchStatisticsChart(
+        switchMac: string,
+        query: z.input<typeof deviceStatQuerySchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.deviceStatsOps.getSwitchStatisticsChart(switchMac, query, siteId, h);
+    }
+    public async getSitesStatistic(siteIds: string[], h?: CustomHeaders): Promise<unknown> {
+        return await this.siteAdminOps.getSitesStatistic(this.omadacId, siteIds, h);
     }
 
     // ---- Switch routing and spanning tree (SwitchRoutingOperations) ----

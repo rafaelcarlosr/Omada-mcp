@@ -321,6 +321,7 @@ import { registerGetDataRetentionTool } from './getDataRetention.js';
 import { registerGetDdnsGridTool } from './getDdnsGrid.js';
 import { registerGetDeviceTool } from './getDevice.js';
 import { registerGetDeviceAccessManagementTool } from './getDeviceAccessManagement.js';
+import { registerGetDeviceStatisticsTool } from './getDeviceStatistics.js';
 import { registerGetDeviceTagListTool } from './getDeviceTagList.js';
 import { registerGetDhcpReservationGridTool } from './getDhcpReservationGrid.js';
 import { registerGetDhcpSnoopingBindingsTool } from './getDhcpSnoopingBindings.js';
@@ -520,6 +521,7 @@ import { registerGetSitesGatewaysGeneralConfigTool } from './getSitesGatewaysGen
 import { registerGetSitesGatewaysPinTool } from './getSitesGatewaysPin.js';
 import { registerGetSitesGatewaysSimCardUsedTool } from './getSitesGatewaysSimCardUsed.js';
 import { registerGetSitesHealthGatewaysWansDetailsTool } from './getSitesHealthGatewaysWansDetails.js';
+import { registerGetSitesStatisticTool } from './getSitesStatistic.js';
 import { registerGetSitesSwitchesEsTool } from './getSitesSwitchesEs.js';
 import { registerGetSitesSwitchesEsGeneralConfigTool } from './getSitesSwitchesEsGeneralConfig.js';
 import { registerGetSiteTemplateCapacityTool } from './getSiteTemplateCapacity.js';
@@ -568,6 +570,8 @@ import { registerGetSwitchQosQueueSchedulingTool } from './getSwitchQosQueueSche
 import { registerGetSwitchRpvstInstancesTool } from './getSwitchRpvstInstances.js';
 import { registerGetSwitchSdmUsageTool } from './getSwitchSdmUsage.js';
 import { registerGetSwitchStackDetailTool } from './getSwitchStackDetail.js';
+import { registerGetSwitchStatisticsTool } from './getSwitchStatistics.js';
+import { registerGetSwitchStatisticsChartTool } from './getSwitchStatisticsChart.js';
 import { registerGetSwitchStpInstanceDetailTool } from './getSwitchStpInstanceDetail.js';
 import { registerGetSwitchVlanInterfaceTool } from './getSwitchVlanInterface.js';
 import { registerGetSyslogConfigTool } from './getSyslogConfig.js';
@@ -1055,6 +1059,7 @@ const TOOL_REGISTRY: ToolEntry[] = [
     // --- Sites ---
     { fn: registerListSitesTool, category: 'sites', permission: 'read' },
     { fn: registerGetSiteDetailTool, category: 'sites', permission: 'read' },
+    { fn: registerGetSitesStatisticTool, category: 'sites', permission: 'read' },
     { fn: registerGetSiteUrlTool, category: 'sites', permission: 'read' },
     { fn: registerGetSiteNtpStatusTool, category: 'sites', permission: 'read' },
     { fn: registerGetSiteSpecificationTool, category: 'sites', permission: 'read' },
@@ -1249,6 +1254,7 @@ const TOOL_REGISTRY: ToolEntry[] = [
 
     // --- Devices (general) ---
     { fn: registerListDevicesTool, category: 'devices-general', permission: 'read' },
+    { fn: registerGetDeviceStatisticsTool, category: 'devices-general', permission: 'read' },
     { fn: registerGetDeviceTool, category: 'devices-general', permission: 'read' },
     { fn: registerListPendingDevicesTool, category: 'devices-general', permission: 'read' },
     { fn: registerSearchDevicesTool, category: 'devices-general', permission: 'read' },
@@ -2099,6 +2105,8 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerGetSwitchesCommonNetworksTool, category: 'devices-switch', permission: 'read' },
     { fn: registerGetSwitchesHealthTimelineTool, category: 'devices-switch', permission: 'read' },
     { fn: registerGetSwitchPortLayoutsTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerGetSwitchStatisticsTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerGetSwitchStatisticsChartTool, category: 'devices-switch', permission: 'read' },
     { fn: registerCreateSwitchStaticRouteTool, category: 'devices-switch', permission: 'write' },
     { fn: registerUpdateSwitchStaticRouteTool, category: 'devices-switch', permission: 'write' },
     { fn: registerDeleteSwitchStaticRouteTool, category: 'devices-switch', permission: 'write' },
