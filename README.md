@@ -512,6 +512,9 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `createUpgradeSchedule` | Create a one-time or repeating firmware upgrade schedule; warns when enabled. | `schedules:rw` |
 | `updateUpgradeSchedule` | Replace a firmware upgrade schedule. | `schedules:rw` |
 | `deleteUpgradeSchedule` | Delete a firmware upgrade schedule. | `schedules:rw` |
+| `createRebootSchedule` | Create a daily, weekly or monthly reboot schedule; warns when enabled. | `schedules:rw` |
+| `updateRebootSchedule` | Replace a reboot schedule. | `schedules:rw` |
+| `deleteRebootSchedule` | Delete a reboot schedule. | `schedules:rw` |
 
 #### Profiles
 
@@ -545,6 +548,7 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `updatePoeSchedule` | Replace a PoE schedule (status, time range, ports). Rejects ports that do not supply PoE before sending. | `schedules:rw` |
 | `deletePoeSchedule` | Delete a PoE schedule; its ports return to always-on PoE. | `schedules:rw` |
 | `createIpMacBinding` | Create a gateway IP-MAC (ARP) binding on a LAN network or WAN port. | `network-lan:rw` |
+| `exportDhcpReservationToIpMacBinding` | Create an IP-MAC binding from a DHCP reservation, verified by readback; refused when the MAC already has one. | `network-lan:rw` |
 | `updateIpMacBinding` | Replace an IP-MAC binding; fields left out, such as the description, are cleared. | `network-lan:rw` |
 | `deleteIpMacBinding` | Delete an IP-MAC binding. | `network-lan:rw` |
 | `createIotServer` | Create an IoT transport stream that APs send Bluetooth reports to. | `profiles:rw` |
@@ -558,6 +562,10 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `setSpeedTestSetting` | Schedule automatic gateway speed tests or turn them off. | `profiles:rw` |
 | `setPortalLogoutSetting` | Change the domain of the captive portal logout URL. | `profiles:rw` |
 | `setIntelliRecoverSetting` | Turn automatic intelli-recover (PoE cycling of unreachable devices) on or off and set its intervals. | `profiles:rw` |
+| `addIntelliRecoverDevices` | Add eligible devices to Intelli Recover monitoring (PoE power-cycle when unreachable), verified by readback. | `profiles:rw` |
+| `removeIntelliRecoverDevices` | Remove devices from Intelli Recover monitoring. | `profiles:rw` |
+| `addIntelliRecoverClients` | Add eligible clients to Intelli Recover monitoring, verified by readback. | `profiles:rw` |
+| `removeIntelliRecoverClients` | Remove clients from Intelli Recover monitoring. | `profiles:rw` |
 
 #### WLAN optimization and radio settings
 
@@ -673,11 +681,13 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 Site listing, client monitoring, and client-level operational controls (rate limits, block/unblock, reconnect).
 
 <details>
-<summary>Read tools (38)</summary>
+<summary>Read tools (40)</summary>
 
 | Tool | Description |
 |---|---|
 | `listSites` | Lists all sites configured on the controller. |
+| `getDisasterMode` | Gets the Japan disaster mode status of the site. |
+| `getSiteSettingUsage` | Shows which features the site has configured (virtual WAN, VPNs, QoS, IPS/IDS, IP-MAC binding...), one boolean each. |
 | `getSiteCapacity` | Get site capacity settings including maximum device and client counts. |
 | `listSiteTags` | List the site tags with their IDs. |
 | `listScenarios` | List site scenarios and whether each is built in. |
@@ -751,11 +761,12 @@ Site listing, client monitoring, and client-level operational controls (rate lim
 Device inventory, per-device detail (switches, gateways, APs), firmware, cable tests, and device configuration.
 
 <details>
-<summary>Read tools (155)</summary>
+<summary>Read tools (158)</summary>
 
 | Tool | Description |
 |---|---|
 | `listDevices` | Lists provisioned devices for a given site. |
+| `listIotTransmitPower` | Lists IoT-capable devices with their broadcast transmit power (paginated). |
 | `getDeviceStatistics` | Get 5-minute, hourly or daily statistics samples of an AP, gateway, switch or OLT. Requires `deviceMac`, `deviceType`, `granularity`, `start`, `end`, `attrs`. |
 | `getDeviceTimeline` | Get the online intervals of one device between `start` and `end` (epoch seconds). Requires `deviceMac`. |
 | `checkDeviceMacType` | Check whether a MAC is a device in the site and its type. Requires `deviceMac`. |
@@ -806,6 +817,8 @@ Device inventory, per-device detail (switches, gateways, APs), firmware, cable t
 | `getSwitchesHealthTimeline` | Get the health score timeline of several switches. Requires `switchMacs`, `start`, `end`. |
 | `getSwitchPortLayouts` | Get the front-panel port layout of switch models with a non-standard layout (controller-wide). |
 | `listCliConfigs` | List switch CLI configurations of one type (site, device or model CLI), paginated. Requires `cliType`. |
+| `listPoePorts` | Lists the PoE-capable devices of the site with their PoE port IDs. |
+| `getSwitchSupport` | Shows whether the site has L2 switches and enterprise switches. |
 | `getCliConfig` | Get one switch CLI configuration with its commands. Requires `cliType`, `configId`. |
 | `listCliDevices` | List switches a CLI configuration can target (or, with `forImport`, import variables from). |
 | `listCliModels` | List switch models a model CLI can target. |
@@ -959,11 +972,13 @@ Device inventory, per-device detail (switches, gateways, APs), firmware, cable t
 WAN/LAN configuration, SSIDs, WLAN groups, routing, NAT, DHCP, DNS, firewall settings, bandwidth control, and related network services.
 
 <details>
-<summary>Read tools (84)</summary>
+<summary>Read tools (89)</summary>
 
 | Tool | Description |
 |---|---|
 | `getInternetInfo` | Gets internet configuration information for a site. |
+| `getAvailableWanPorts` | Lists the WAN ports a gateway feature can use. Requires `function`. |
+| `listAvailableVirtualWans` | Lists the WAN ports a virtual WAN can be created on. |
 | `getInternet` | [DEPRECATED] Use `getInternetInfo` instead. Gets full WAN/Internet configuration for the site gateway. |
 | `getInternetBasicPortInfo` | Gets WAN port summary/basic info for the site gateway. |
 | `getInternetLoadBalance` | Gets WAN load balancing configuration (failover/load balance). |
@@ -1075,6 +1090,7 @@ WAN/LAN configuration, SSIDs, WLAN groups, routing, NAT, DHCP, DNS, firewall set
 | `getApGroupCount` | Gets the AP group count and whether the limit is exceeded. |
 | `getFirewallSetting` | Gets the site-global firewall settings returned by the official Omada firewall endpoint. |
 | `getVpnSettings` | Gets VPN settings for a site. |
+| `listRemoteSites` | Lists the remote sites a site-to-site VPN of this site can reach. |
 | `listSiteToSiteVpns` | Lists site-to-site VPN configurations. |
 | `listPortForwardingRules` | [DEPRECATED] Use `getPortForwardingList` instead. Lists NAT port forwarding rules. |
 | `listOsgAcls` | Lists gateway (OSG) ACL rules. |
@@ -1093,6 +1109,8 @@ WAN/LAN configuration, SSIDs, WLAN groups, routing, NAT, DHCP, DNS, firewall set
 | `getDdnsGrid` | Gets DDNS entries (paginated). |
 | `getDhcpReservationGrid` | Gets DHCP reservations (paginated). |
 | `getGridIpMacBinding` | Gets IP-MAC binding entries (paginated). |
+| `exportDhcpReservations` | Exports DHCP reservations as CSV, all of them or filtered by MAC, network or search. |
+| `checkIpMacBindingDhcpReservation` | Checks whether an IP-MAC binding conflicts with a DHCP reservation. Changes nothing. |
 | `getIpMacBindingGeneralSetting` | Gets IP-MAC binding global toggle setting. |
 | `getBandwidthControl` | Gets global bandwidth control configuration. |
 | `getGridBandwidthCtrlRule` | Gets bandwidth control rules (paginated). |
@@ -1261,7 +1279,7 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 Site dashboard widgets: WiFi and switch summaries, PoE usage, CPU/memory top-N, traffic activities, VPN tunnel stats, and RF analytics.
 
 <details>
-<summary>Read tools (45)</summary>
+<summary>Read tools (46)</summary>
 
 | Tool | Description |
 |---|---|
@@ -1307,6 +1325,7 @@ Site dashboard widgets: WiFi and switch summaries, PoE usage, CPU/memory top-N, 
 | `listReportTabs` | Network report tabs with their card groups. |
 | `getReportTab` | One network report tab. |
 | `getChannels` | Gets channel distribution and utilization across all APs. |
+| `getSite6gApExists` | Shows whether the site has an AP with a 6 GHz radio. |
 | `getInterference` | Gets top RF interference sources detected by APs. |
 | `getGridDashboardTunnelStats` | Gets VPN tunnel statistics. Required: `type` (0 = Server, 1 = Client). |
 | `getGridDashboardIpsecTunnelStats` | Gets IPsec tunnel statistics. |
@@ -1321,7 +1340,7 @@ Site dashboard widgets: WiFi and switch summaries, PoE usage, CPU/memory top-N, 
 Site-level insights: threat events, WIDS, rogue AP detection, VPN tunnel stats, incidents (anomaly detection) and Wi-Fi/AP health.
 
 <details>
-<summary>Read tools (23)</summary>
+<summary>Read tools (24)</summary>
 
 | Tool | Description |
 |---|---|
@@ -1330,6 +1349,7 @@ Site-level insights: threat events, WIDS, rogue AP detection, VPN tunnel stats, 
 | `getRogueAps` | Gets rogue access points detected in a site. |
 | `getVpnTunnelStats` | Gets VPN tunnel statistics for a site. |
 | `listAnomalyIncidents` | Incidents (detected anomalies) over a period, with counts by status and level (paginated, epoch ms). |
+| `getExperienceIndex` | Gets the last wireless experience index scan of the site. |
 | `getAnomalyIncident` | One incident with its object, timeline and suggestions. |
 | `getUnresolvedIncidentCount` | Number of active incidents. |
 | `getAnomalyStatistics` | Incident counts over a period by status, category and level. |
@@ -1391,7 +1411,7 @@ Site-to-site and client-to-site VPN configuration, tunnel details, and user mana
 RADIUS, PPSK, service, QoS, schedule, group policy, VLAN, user role, portal, APN, Wi-Fi calling, OUI and Bonjour profiles.
 
 <details>
-<summary>Read tools (24)</summary>
+<summary>Read tools (26)</summary>
 
 | Tool | Description |
 |---|---|
@@ -1431,6 +1451,8 @@ RADIUS, PPSK, service, QoS, schedule, group policy, VLAN, user role, portal, APN
 | `listPortalsWithLogout` | List captive portals with logout enabled. |
 | `getIotRadioSetting` | Get the AP Bluetooth (IoT) radio setting. The passcode is masked. |
 | `getIntelliRecoverSetting` | Get the automatic intelli-recover setting. |
+| `listIntelliRecoverDevices` | List devices Intelli Recover monitors, or with `eligible` the ones that can be monitored (paginated). |
+| `listIntelliRecoverClients` | List clients Intelli Recover monitors, or with `eligible` the ones that can be monitored (paginated). |
 
 </details>
 
