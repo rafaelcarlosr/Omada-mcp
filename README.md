@@ -433,6 +433,9 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `createSwitchVrf` | Add a VRF to a switch; nothing is sent to switches that refuse the VRF list. | `devices-switch:rw` |
 | `updateSwitchVrf` | Rename a switch VRF or turn its IPv6 on or off. | `devices-switch:rw` |
 | `deleteSwitchVrf` | Delete a switch VRF. | `devices-switch:rw` |
+| `createCliConfig` | Save a switch CLI configuration (inactive; applying it is not exposed), verified by readback. | `devices-switch:rw` |
+| `updateCliConfig` | Change an inactive switch CLI configuration, keeping fields left out. | `devices-switch:rw` |
+| `deleteCliConfig` | Delete one inactive switch CLI configuration. | `devices-switch:rw` |
 | `setClientName` | Rename a client (its display name in the controller). Does not affect connectivity; 6.3 ignores an empty name, so set the client's hostName to go back. | `clients:rw` |
 | `setClientLockToAp` | Pin a wireless client to specific APs (lock to AP) or remove the pin, e.g. to keep a static IoT device on its nearest AP. Locking to APs out of its range disconnects the client. | `clients:rw` |
 | `authorizeHotspotClient` | Authorize a client on a hotspot (captive portal) network without it completing the portal, granting it internet access. The API reports acceptance only. | `clients:rw` |
@@ -505,6 +508,9 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `createPortSchedule` | Turn switch ports on only inside a time range profile. | `schedules:rw` |
 | `updatePortSchedule` | Replace a port schedule (status, time range, ports). | `schedules:rw` |
 | `deletePortSchedule` | Delete a port schedule. | `schedules:rw` |
+| `createUpgradeSchedule` | Create a one-time or repeating firmware upgrade schedule; warns when enabled. | `schedules:rw` |
+| `updateUpgradeSchedule` | Replace a firmware upgrade schedule. | `schedules:rw` |
+| `deleteUpgradeSchedule` | Delete a firmware upgrade schedule. | `schedules:rw` |
 
 #### Profiles
 
@@ -744,7 +750,7 @@ Site listing, client monitoring, and client-level operational controls (rate lim
 Device inventory, per-device detail (switches, gateways, APs), firmware, cable tests, and device configuration.
 
 <details>
-<summary>Read tools (151)</summary>
+<summary>Read tools (155)</summary>
 
 | Tool | Description |
 |---|---|
@@ -798,6 +804,10 @@ Device inventory, per-device detail (switches, gateways, APs), firmware, cable t
 | `getSwitchesCommonNetworks` | Get the networks present on every one of several switches. Requires `switchMacs`. |
 | `getSwitchesHealthTimeline` | Get the health score timeline of several switches. Requires `switchMacs`, `start`, `end`. |
 | `getSwitchPortLayouts` | Get the front-panel port layout of switch models with a non-standard layout (controller-wide). |
+| `listCliConfigs` | List switch CLI configurations of one type (site, device or model CLI), paginated. Requires `cliType`. |
+| `getCliConfig` | Get one switch CLI configuration with its commands. Requires `cliType`, `configId`. |
+| `listCliDevices` | List switches a CLI configuration can target (or, with `forImport`, import variables from). |
+| `listCliModels` | List switch models a model CLI can target. |
 | `getSwitchStatistics` | Get the statistics view of a switch: ports, link, PoE, traffic and uplink. Requires `switchMac`. |
 | `getSwitchStatisticsChart` | Get 5-minute CPU, memory and per-port traffic samples of a switch. Requires `switchMac`, `start`, `end`, `attrs`. |
 | `listSwitchLldpNeighbors` | List LLDP neighbors per port of a switch (uplinks, APs). |

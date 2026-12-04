@@ -35,6 +35,7 @@ import { registerCreateApOuiRuleTool } from './createApOuiRule.js';
 import { registerCreateArpDetectionTool } from './createArpDetection.js';
 import { registerCreateAuthSurveyTool } from './createAuthSurvey.js';
 import { registerCreateCertProfileTool } from './createCertProfile.js';
+import { registerCreateCliConfigTool } from './createCliConfig.js';
 import { registerCreateDashboardTabTool } from './createDashboardTab.js';
 import { registerCreateDdnsEntryTool } from './createDdnsEntry.js';
 import { registerCreateDeviceTagTool } from './createDeviceTag.js';
@@ -92,6 +93,7 @@ import { registerCreateSwitchQosRuleTool } from './createSwitchQosRule.js';
 import { registerCreateSwitchStaticRouteTool } from './createSwitchStaticRoute.js';
 import { registerCreateSwitchVrfTool } from './createSwitchVrf.js';
 import { registerCreateTimeRangeProfileTool } from './createTimeRangeProfile.js';
+import { registerCreateUpgradeScheduleTool } from './createUpgradeSchedule.js';
 import { registerCreateUrlFilterRuleTool } from './createUrlFilterRule.js';
 import { registerCreateVoucherGroupTool } from './createVoucherGroup.js';
 import { registerCreateVpnUserTool } from './createVpnUser.js';
@@ -109,6 +111,7 @@ import { registerDeleteAuthSurveyTool } from './deleteAuthSurvey.js';
 import { registerDeleteBandwidthControlRuleTool } from './deleteBandwidthControlRule.js';
 import { registerDeleteCertProfileTool } from './deleteCertProfile.js';
 import { registerDeleteCertProfileFileTool } from './deleteCertProfileFile.js';
+import { registerDeleteCliConfigTool } from './deleteCliConfig.js';
 import { registerDeleteClientToSiteVpnClientTool } from './deleteClientToSiteVpnClient.js';
 import { registerDeleteClientToSiteVpnServerTool } from './deleteClientToSiteVpnServer.js';
 import { registerDeleteDashboardTabTool } from './deleteDashboardTab.js';
@@ -178,6 +181,7 @@ import { registerDeleteSwitchQosRuleTool } from './deleteSwitchQosRule.js';
 import { registerDeleteSwitchStaticRouteTool } from './deleteSwitchStaticRoute.js';
 import { registerDeleteSwitchVrfTool } from './deleteSwitchVrf.js';
 import { registerDeleteTimeRangeProfileTool } from './deleteTimeRangeProfile.js';
+import { registerDeleteUpgradeScheduleTool } from './deleteUpgradeSchedule.js';
 import { registerDeleteUrlFilterRuleTool } from './deleteUrlFilterRule.js';
 import { registerDeleteVoucherGroupTool } from './deleteVoucherGroup.js';
 import { registerDeleteVoucherGroupsTool } from './deleteVoucherGroups.js';
@@ -280,6 +284,7 @@ import { registerGetCertificateTool } from './getCertificate.js';
 import { registerGetCertProfileTool } from './getCertProfile.js';
 import { registerGetChannelLimitSettingTool } from './getChannelLimitSetting.js';
 import { registerGetChannelsTool } from './getChannels.js';
+import { registerGetCliConfigTool } from './getCliConfig.js';
 import { registerGetClientTool } from './getClient.js';
 import { registerGetClientActiveTimeoutTool } from './getClientActiveTimeout.js';
 import { registerGetClientAppTrafficTool } from './getClientAppTraffic.js';
@@ -683,12 +688,15 @@ import { registerListBridgeGroupDevicesTool } from './listBridgeGroupDevices.js'
 import { registerListCaptureCapableDevicesTool } from './listCaptureCapableDevices.js';
 import { registerListCaptureInterfacesTool } from './listCaptureInterfaces.js';
 import { registerListCertProfilesTool } from './listCertProfiles.js';
+import { registerListCliConfigsTool } from './listCliConfigs.js';
+import { registerListCliDevicesTool } from './listCliDevices.js';
 import { registerListClientsTool } from './listClients.js';
 import { registerListClientsActivityTool } from './listClientsActivity.js';
 import { registerListClientsPastConnectionsTool } from './listClientsPastConnections.js';
 import { registerListClientToSiteVpnClientsTool } from './listClientToSiteVpnClients.js';
 import { registerListClientToSiteVpnServersTool } from './listClientToSiteVpnServers.js';
 import { registerListClientTrafficTool } from './listClientTraffic.js';
+import { registerListCliModelsTool } from './listCliModels.js';
 import { registerListCountryThreatsTool } from './listCountryThreats.js';
 import { registerListDashboardTabsTool } from './listDashboardTabs.js';
 import { registerListDashboardTabsWithoutOverallTool } from './listDashboardTabsWithoutOverall.js';
@@ -1004,6 +1012,7 @@ import { registerUpdateApOuiRuleTool } from './updateApOuiRule.js';
 import { registerUpdateArpDetectionTool } from './updateArpDetection.js';
 import { registerUpdateAuthSurveyTool } from './updateAuthSurvey.js';
 import { registerUpdateCertProfileTool } from './updateCertProfile.js';
+import { registerUpdateCliConfigTool } from './updateCliConfig.js';
 import { registerUpdateClientToSiteVpnClientTool } from './updateClientToSiteVpnClient.js';
 import { registerUpdateClientToSiteVpnServerTool } from './updateClientToSiteVpnServer.js';
 import { registerUpdateDdnsEntryTool } from './updateDdnsEntry.js';
@@ -1060,6 +1069,7 @@ import { registerUpdateSwitchQosRuleTool } from './updateSwitchQosRule.js';
 import { registerUpdateSwitchStaticRouteTool } from './updateSwitchStaticRoute.js';
 import { registerUpdateSwitchVrfTool } from './updateSwitchVrf.js';
 import { registerUpdateTimeRangeProfileTool } from './updateTimeRangeProfile.js';
+import { registerUpdateUpgradeScheduleTool } from './updateUpgradeSchedule.js';
 import { registerUpdateUrlFilterRuleTool } from './updateUrlFilterRule.js';
 import { registerUpdateVpnUserTool } from './updateVpnUser.js';
 import { registerUpdateWebhookTool } from './updateWebhook.js';
@@ -1287,6 +1297,16 @@ const TOOL_REGISTRY: ToolEntry[] = [
     // --- Devices (general) ---
     { fn: registerListDevicesTool, category: 'devices-general', permission: 'read' },
     { fn: registerGetDeviceStatisticsTool, category: 'devices-general', permission: 'read' },
+    { fn: registerListCliConfigsTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerGetCliConfigTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerListCliDevicesTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerListCliModelsTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerCreateCliConfigTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerUpdateCliConfigTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerDeleteCliConfigTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerCreateUpgradeScheduleTool, category: 'schedules', permission: 'write' },
+    { fn: registerUpdateUpgradeScheduleTool, category: 'schedules', permission: 'write' },
+    { fn: registerDeleteUpgradeScheduleTool, category: 'schedules', permission: 'write' },
     { fn: registerListVlanPurposeNetworksTool, category: 'network-lan', permission: 'read' },
     { fn: registerListNetworkVlanDevicesTool, category: 'network-lan', permission: 'read' },
     { fn: registerListNetworkVlanPortsTool, category: 'network-lan', permission: 'read' },

@@ -243,6 +243,7 @@ const SITE_HELPER_FILES = new Set([
     'deviceStats.ts',
     'deviceExtras.ts',
     'lanNetworkViews.ts',
+    'cliConfigs.ts',
     'switchRouting.ts',
     'switchSecurity.ts',
     'vpn.ts',

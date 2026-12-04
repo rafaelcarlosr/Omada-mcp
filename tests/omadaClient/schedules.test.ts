@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RequestHandler } from '../../src/omadaClient/request.js';
-import { ScheduleOperations } from '../../src/omadaClient/schedules.js';
+import { ScheduleOperations, upgradeSchedulePayloadSchema } from '../../src/omadaClient/schedules.js';
 import type { SiteOperations } from '../../src/omadaClient/site.js';
 import type { OmadaApiResponse } from '../../src/types/index.js';
 
@@ -14,6 +14,9 @@ describe('ScheduleOperations', () => {
     beforeEach(() => {
         mockRequest = {
             get: vi.fn(),
+            post: vi.fn(),
+            put: vi.fn(),
+            delete: vi.fn(),
             fetchPaginated: vi.fn(),
             ensureSuccess: vi.fn((response: OmadaApiResponse<unknown>) => {
                 if (response.errorCode === 0) return response.result;
@@ -25,6 +28,63 @@ describe('ScheduleOperations', () => {
         } as unknown as SiteOperations;
         mockBuildPath = vi.fn((path: string) => `/openapi/v1/test-omadac${path}`);
         scheduleOps = new ScheduleOperations(mockRequest, mockSite, mockBuildPath);
+    });
+
+    describe('upgrade schedule writes', () => {
+        const once = { name: 'night', status: false, type: 0 as const, nextExecuteTime: 1893466800000, deviceMacs: ['AA-BB-CC-DD-EE-01'] };
+        const weekly = {
+            name: 'weekly',
+            status: false,
+            type: 1 as const,
+            occurrenceTime: { timingType: 2 as const, dayOfWeek: 0, hour: 3, minute: 30 },
+            deviceMacs: ['AA-BB-CC-DD-EE-01'],
+        };
+
+        it('posts, puts and deletes on the spec routes', async () => {
+            const spec = JSON.parse(
+                (await import('node:fs')).readFileSync(new URL('../../docs/openapi/04.2-site-network-setting-general.json', import.meta.url), 'utf8')
+            ).paths as Record<string, Record<string, unknown>>;
+            expect(spec['/openapi/v1/{omadacId}/sites/{siteId}/upgrade-schedules']?.post).toBeTruthy();
+            expect(spec['/openapi/v1/{omadacId}/sites/{siteId}/upgrade-schedules/{id}']?.put).toBeTruthy();
+            expect(spec['/openapi/v1/{omadacId}/sites/{siteId}/upgrade-schedules/{id}']?.delete).toBeTruthy();
+            for (const method of ['post', 'put', 'delete'] as const) vi.mocked(mockRequest[method]).mockResolvedValue({ errorCode: 0 } as never);
+            await scheduleOps.createUpgradeSchedule(once);
+            await scheduleOps.updateUpgradeSchedule('u/1', weekly, 's1');
+            await scheduleOps.deleteUpgradeSchedule('u1');
+            expect(mockRequest.post).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/default-site/upgrade-schedules', once, undefined);
+            expect(mockRequest.put).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/s1/upgrade-schedules/u%2F1', weekly, undefined);
+            expect(mockRequest.delete).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/default-site/upgrade-schedules/u1', undefined);
+        });
+
+        it('checks the time fields against the schedule type', () => {
+            const issues = (value: unknown): string[] => {
+                const result = upgradeSchedulePayloadSchema.safeParse(value);
+                return result.success ? [] : result.error.issues.map((issue) => issue.message);
+            };
+            expect(issues(once)).toEqual([]);
+            expect(issues(weekly)).toEqual([]);
+            expect(issues({ ...once, nextExecuteTime: undefined })).toContain('A one-time schedule (type 0) needs nextExecuteTime.');
+            expect(issues({ ...once, nextExecuteTime: 1893466800 })).toContain('nextExecuteTime is epoch milliseconds, not seconds.');
+            expect(issues({ ...once, occurrenceTime: weekly.occurrenceTime })).toContain(
+                'occurrenceTime applies only to a repeating schedule (type 1).'
+            );
+            expect(issues({ ...weekly, occurrenceTime: undefined })).toContain('A repeating schedule (type 1) needs occurrenceTime.');
+            expect(issues({ ...weekly, nextExecuteTime: 1893466800000 })).toContain('nextExecuteTime applies only to type 0.');
+            expect(issues({ ...weekly, occurrenceTime: { timingType: 2, hour: 1, minute: 0 } })).toContain(
+                'A weekly schedule (timingType 2) needs dayOfWeek.'
+            );
+            expect(issues({ ...weekly, occurrenceTime: { timingType: 1, dayOfWeek: 1, hour: 1, minute: 0 } })).toContain(
+                'dayOfWeek applies only to timingType 2.'
+            );
+            expect(issues({ ...weekly, occurrenceTime: { timingType: 3, hour: 1, minute: 0 } })).toContain(
+                'A monthly schedule (timingType 3) needs dayOfMonth.'
+            );
+            expect(issues({ ...weekly, occurrenceTime: { timingType: 1, dayOfMonth: 1, hour: 1, minute: 0 } })).toContain(
+                'dayOfMonth applies only to timingType 3.'
+            );
+            expect(issues({ ...once, name: ' padded' }).length).toBe(1);
+            expect(issues({ ...once, deviceMacs: [] }).length).toBe(1);
+        });
     });
 
     describe('getUpgradeScheduleList', () => {

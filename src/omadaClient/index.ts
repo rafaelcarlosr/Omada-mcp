@@ -40,6 +40,7 @@ import {
 } from './aps.js';
 import { AuthManager } from './auth.js';
 import { AuthProfileOperations } from './authProfiles.js';
+import { CliConfigOperations, type cliConfigPayloadSchema } from './cliConfigs.js';
 import { ClientOperations, type clientStatGranularitySchema, type clientTimelineTypeSchema, type msRangeSchema } from './client.js';
 import { ControllerOperations } from './controller.js';
 import {
@@ -111,7 +112,7 @@ import {
     type rfPlanningSchedulePayloadSchema,
     type rrmSettingPayloadSchema,
 } from './rfPlanning.js';
-import { ScheduleOperations } from './schedules.js';
+import { ScheduleOperations, type upgradeSchedulePayloadSchema } from './schedules.js';
 import { SecurityOperations } from './security.js';
 import { ServiceSettingOperations, type sshSettingPayloadSchema } from './serviceSettings.js';
 import { SiteOperations } from './site.js';
@@ -206,6 +207,7 @@ export class OmadaClient {
     private readonly deviceStatsOps: DeviceStatsOperations;
     private readonly deviceExtrasOps: DeviceExtrasOperations;
     private readonly lanNetworkViewOps: LanNetworkViewOperations;
+    private readonly cliConfigOps: CliConfigOperations;
     private readonly profileOps: ProfileOperations;
     private readonly siteServiceOps: SiteServiceOperations;
     private readonly wirelessOps: WirelessOperations;
@@ -280,6 +282,7 @@ export class OmadaClient {
         this.deviceStatsOps = new DeviceStatsOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.deviceExtrasOps = new DeviceExtrasOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.lanNetworkViewOps = new LanNetworkViewOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.cliConfigOps = new CliConfigOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.profileOps = new ProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.siteServiceOps = new SiteServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.wirelessOps = new WirelessOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -5719,5 +5722,58 @@ export class OmadaClient {
     }
     public async listLanNetworksV3(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.lanNetworkViewOps.listLanNetworksV3(page, pageSize, siteId, h);
+    }
+
+    // ---- Switch CLI configurations (CliConfigOperations) ----
+    public async listCliConfigs(cliType: number, page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.cliConfigOps.listCliConfigs(cliType, page, pageSize, siteId, h);
+    }
+    public async getCliConfig(cliType: number, configId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.cliConfigOps.getCliConfig(cliType, configId, siteId, h);
+    }
+    public async createCliConfig(
+        cliType: number,
+        payload: z.input<typeof cliConfigPayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.cliConfigOps.createCliConfig(cliType, payload, siteId, h);
+    }
+    public async updateCliConfig(
+        cliType: number,
+        configId: string,
+        payload: z.input<typeof cliConfigPayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.cliConfigOps.updateCliConfig(cliType, configId, payload, siteId, h);
+    }
+    public async deleteCliConfig(cliType: number, configId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.cliConfigOps.deleteCliConfig(cliType, configId, siteId, h);
+    }
+    public async listCliDevices(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.cliConfigOps.listCliDevices(siteId, h);
+    }
+    public async listCliImportDevices(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.cliConfigOps.listCliImportDevices(siteId, h);
+    }
+    public async listCliModels(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.cliConfigOps.listCliModels(siteId, h);
+    }
+
+    // ---- Upgrade schedule writes (ScheduleOperations) ----
+    public async createUpgradeSchedule(payload: z.input<typeof upgradeSchedulePayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.scheduleOps.createUpgradeSchedule(payload, siteId, h);
+    }
+    public async updateUpgradeSchedule(
+        scheduleId: string,
+        payload: z.input<typeof upgradeSchedulePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.scheduleOps.updateUpgradeSchedule(scheduleId, payload, siteId, h);
+    }
+    public async deleteUpgradeSchedule(scheduleId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.scheduleOps.deleteUpgradeSchedule(scheduleId, siteId, h);
     }
 }
