@@ -248,6 +248,7 @@ const SITE_HELPER_FILES = new Set([
     'intelliRecover.ts',
     'dhcpReservationFiles.ts',
     'switchProfiles.ts',
+    'siteExtras.ts',
     'switchRouting.ts',
     'switchSecurity.ts',
     'vpn.ts',

@@ -32,6 +32,7 @@ import { registerClearLocalUserDynamicMacTool } from './clearLocalUserDynamicMac
 import { registerClearSwitchPortCountersTool } from './clearSwitchPortCounters.js';
 import { registerCopySiteTemplateTool } from './copySiteTemplate.js';
 import { registerCopyWifiCallingProfileTool } from './copyWifiCallingProfile.js';
+import { registerCountWlanGroupsTool } from './countWlanGroups.js';
 import { registerCreateApGroupTool } from './createApGroup.js';
 import { registerCreateApnProfileTool } from './createApnProfile.js';
 import { registerCreateApOuiRuleTool } from './createApOuiRule.js';
@@ -48,6 +49,7 @@ import { registerCreateEapAclTool } from './createEapAcl.js';
 import { registerCreateExternalUserGroupTool } from './createExternalUserGroup.js';
 import { registerCreateGatewayAclTool } from './createGatewayAcl.js';
 import { registerCreateGatewayCustomAclTool } from './createGatewayCustomAcl.js';
+import { registerCreateGatewayQosClassRuleTool } from './createGatewayQosClassRule.js';
 import { registerCreateGroupProfileTool } from './createGroupProfile.js';
 import { registerCreateHotspotLocalUserTool } from './createHotspotLocalUser.js';
 import { registerCreateHotspotOperatorTool } from './createHotspotOperator.js';
@@ -129,6 +131,7 @@ import { registerDeleteDhcpSnoopingTool } from './deleteDhcpSnooping.js';
 import { registerDeleteExpiredAuthedRecordsTool } from './deleteExpiredAuthedRecords.js';
 import { registerDeleteExternalUserGroupTool } from './deleteExternalUserGroup.js';
 import { registerDeleteGatewayCustomAclsTool } from './deleteGatewayCustomAcls.js';
+import { registerDeleteGatewayQosClassRuleTool } from './deleteGatewayQosClassRule.js';
 import { registerDeleteGlobalAlertLogsTool } from './deleteGlobalAlertLogs.js';
 import { registerDeleteGlobalEventLogsTool } from './deleteGlobalEventLogs.js';
 import { registerDeleteGroupProfileTool } from './deleteGroupProfile.js';
@@ -421,6 +424,7 @@ import { registerGetInternetTool } from './getInternet.js';
 import { registerGetInternetBasicPortInfoTool } from './getInternetBasicPortInfo.js';
 import { registerGetInternetInfoTool } from './getInternetInfo.js';
 import { registerGetInternetLoadBalanceTool } from './getInternetLoadBalance.js';
+import { registerGetIotAgingTimeTool } from './getIotAgingTime.js';
 import { registerGetIotRadioSettingTool } from './getIotRadioSetting.js';
 import { registerGetIpGroupProfileTool } from './getIpGroupProfile.js';
 import { registerGetIpMacBindingGeneralSettingTool } from './getIpMacBindingGeneralSetting.js';
@@ -682,6 +686,7 @@ import { registerGetWlanGroupListTool } from './getWlanGroupList.js';
 import { registerGetWlanOptimizationDashboardTool } from './getWlanOptimizationDashboard.js';
 import { registerGetWlanOptimizationDashboardHistoryTool } from './getWlanOptimizationDashboardHistory.js';
 import { registerGetWlanOptimizationStatusTool } from './getWlanOptimizationStatus.js';
+import { registerListAllCertProfilesTool } from './listAllCertProfiles.js';
 import { registerListAllLanNetworksTool } from './listAllLanNetworks.js';
 import { registerListAllowedAppsTool } from './listAllowedApps.js';
 import { registerListAllSsidsTool } from './listAllSsids.js';
@@ -969,6 +974,7 @@ import { registerSetGlobalAuditNotificationsTool } from './setGlobalAuditNotific
 import { registerSetGlobalLogNotificationsTool } from './setGlobalLogNotifications.js';
 import { registerSetIncidentStatusTool } from './setIncidentStatus.js';
 import { registerSetIntelliRecoverSettingTool } from './setIntelliRecoverSetting.js';
+import { registerSetIotAgingTimeTool } from './setIotAgingTime.js';
 import { registerSetIotRadioSettingTool } from './setIotRadioSetting.js';
 import { registerSetIpMacBindingGeneralSettingTool } from './setIpMacBindingGeneralSetting.js';
 import { registerSetIpsConfigTool } from './setIpsConfig.js';
@@ -1009,6 +1015,7 @@ import { registerSetSwitchQosDscpMappingTool } from './setSwitchQosDscpMapping.j
 import { registerSetSwitchQosModeTool } from './setSwitchQosMode.js';
 import { registerSetSwitchQosQueueSchedulingTool } from './setSwitchQosQueueScheduling.js';
 import { registerSetSwitchQosRuleStatusTool } from './setSwitchQosRuleStatus.js';
+import { registerSetTagOutboundTrafficTool } from './setTagOutboundTraffic.js';
 import { registerSetTopologyRootNodeTool } from './setTopologyRootNode.js';
 import { registerSetUiInterfaceTool } from './setUiInterface.js';
 import { registerSetUpnpSettingTool } from './setUpnpSetting.js';
@@ -1054,6 +1061,7 @@ import { registerUpdateEapAclTool } from './updateEapAcl.js';
 import { registerUpdateExternalUserGroupTool } from './updateExternalUserGroup.js';
 import { registerUpdateGatewayAclTool } from './updateGatewayAcl.js';
 import { registerUpdateGatewayCustomAclTool } from './updateGatewayCustomAcl.js';
+import { registerUpdateGatewayQosClassRuleTool } from './updateGatewayQosClassRule.js';
 import { registerUpdateGroupProfileTool } from './updateGroupProfile.js';
 import { registerUpdateHotspotLocalUserTool } from './updateHotspotLocalUser.js';
 import { registerUpdateHotspotOperatorTool } from './updateHotspotOperator.js';
@@ -1688,6 +1696,7 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerGetApOfdmaConfigTool, category: 'wireless-ssid', permission: 'read' },
     { fn: registerGetWlanGroupListTool, category: 'wireless-ssid', permission: 'read' },
     { fn: registerGetSsidListTool, category: 'wireless-ssid', permission: 'read' },
+    { fn: registerCountWlanGroupsTool, category: 'wireless-ssid', permission: 'read' },
     { fn: registerGetSsidDetailTool, category: 'wireless-ssid', permission: 'read' },
     { fn: registerListAllSsidsTool, category: 'wireless-ssid', permission: 'read' },
     { fn: registerGetSsidConfigTool, category: 'wireless-ssid', permission: 'read' },
@@ -1794,6 +1803,10 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerGetApplicationControlStatusTool, category: 'firewall-traffic', permission: 'read' },
     { fn: registerGetAttackDefenseSettingTool, category: 'firewall-traffic', permission: 'read' },
     { fn: registerGetGatewayQosClassRulesTool, category: 'firewall-traffic', permission: 'read' },
+    { fn: registerCreateGatewayQosClassRuleTool, category: 'firewall-traffic', permission: 'write' },
+    { fn: registerUpdateGatewayQosClassRuleTool, category: 'firewall-traffic', permission: 'write' },
+    { fn: registerDeleteGatewayQosClassRuleTool, category: 'firewall-traffic', permission: 'write' },
+    { fn: registerSetTagOutboundTrafficTool, category: 'firewall-traffic', permission: 'write' },
     { fn: registerGetBandwidthCtrlDetailTool, category: 'firewall-traffic', permission: 'read' },
     { fn: registerGetAppControlRulesTool, category: 'firewall-traffic', permission: 'read' },
     { fn: registerGetAppControlCategoriesTool, category: 'firewall-traffic', permission: 'read' },
@@ -1977,6 +1990,7 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerUpdatePpskProfileTool, category: 'profiles', permission: 'write' },
     { fn: registerDeletePpskProfileTool, category: 'profiles', permission: 'write' },
     { fn: registerListCertProfilesTool, category: 'profiles', permission: 'read' },
+    { fn: registerListAllCertProfilesTool, category: 'profiles', permission: 'read' },
     { fn: registerGetCertProfileTool, category: 'profiles', permission: 'read' },
     { fn: registerUploadCaCertFileTool, category: 'profiles', permission: 'write' },
     { fn: registerUploadClientCertFileTool, category: 'profiles', permission: 'write' },
@@ -2152,6 +2166,8 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerGetDisasterModeTool, category: 'sites', permission: 'read' },
     { fn: registerGetAvailableWanPortsTool, category: 'network-wan', permission: 'read' },
     { fn: registerListIotTransmitPowerTool, category: 'devices-general', permission: 'read' },
+    { fn: registerGetIotAgingTimeTool, category: 'devices-general', permission: 'read' },
+    { fn: registerSetIotAgingTimeTool, category: 'devices-general', permission: 'write' },
     { fn: registerCreateRebootScheduleTool, category: 'schedules', permission: 'write' },
     { fn: registerUpdateRebootScheduleTool, category: 'schedules', permission: 'write' },
     { fn: registerDeleteRebootScheduleTool, category: 'schedules', permission: 'write' },
