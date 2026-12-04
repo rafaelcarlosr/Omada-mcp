@@ -32,6 +32,19 @@ const cases: { method: keyof Ops; args: unknown[]; http: string; route: string; 
     { method: 'createSite', args: [site], http: 'POST', route: '/sites', url: '/sites', data: site },
     { method: 'updateSite', args: ['s 1', update], http: 'PUT', route: '/sites/{siteId}', url: '/sites/s%201', data: update },
     { method: 'deleteSite', args: ['s1'], http: 'DELETE', route: '/sites/{siteId}', url: '/sites/s1' },
+    {
+        method: 'getSitesStatistic',
+        args: ['oc', ['s1', 's2']],
+        http: 'POST',
+        route: '/sites/statistic',
+        url: '/sites/statistic',
+        data: {
+            omadaAndSiteIds: [
+                { omadacId: 'oc', siteId: 's1' },
+                { omadacId: 'oc', siteId: 's2' },
+            ],
+        },
+    },
     { method: 'listSiteTags', args: [], http: 'GET', route: '/sites/tags', url: '/sites/tags' },
     { method: 'createSiteTag', args: [{ name: 't' }], http: 'POST', route: '/sites/tags', url: '/sites/tags', data: { name: 't' } },
     { method: 'updateSiteTag', args: ['t1', 'n'], http: 'PATCH', route: '/sites/tags', url: '/sites/tags', data: { tagId: 't1', name: 'n' } },

@@ -42,6 +42,7 @@ const TARGETS = [
         file: '02-organization.json',
         suffix: '02',
         names: [
+            'SiteStatisticList',
             'CreateSiteEntity',
             'UpdateSiteEntity',
             'CreateSiteTagOpenApiVO',
@@ -60,6 +61,9 @@ const TARGETS = [
         file: '03-device.json',
         suffix: '03',
         names: [
+            'OswStaticRoutingConfigOpenApiVO',
+            'OswVrfConfigOpenApiVO',
+            'StpInstanceDetailVO',
             'ApUpdateWlanGroupOpenApiVO',
             'LocateDeviceRequest',
             'AdoptDeviceRequest',
@@ -189,6 +193,9 @@ const TARGETS = [
             'GatewayCustomACLAddEntity',
             'Gateway Custom ACL modify entity',
             'FirewallSetting',
+            'ArpDetectStatusVO',
+            'DhcpSnoopStatusVO',
+            'DeviceVO',
         ],
     },
     {
@@ -204,6 +211,12 @@ const TARGETS = [
             'SessionLimitRuleOpenApiVO',
             'Session limit entity',
             'BandwidthControl',
+            'OswQosRuleVO',
+            'OswQosRuleStatusVO',
+            'QueueSchedulerMappingVO',
+            'DscpMappingVO',
+            'OswQosModeVO',
+            'DragSortIndexVO',
         ],
     },
     {

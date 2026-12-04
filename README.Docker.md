@@ -357,6 +357,28 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `startSwitchCableTest` | Start a cable diagnostic; the uplink and ports with devices are refused unless allowDisruption is true. | `devices-switch:rw` |
 | `cancelSwitchCableTest` | Cancel a running cable test. | `devices-switch:rw` |
 | `clearSwitchPortCounters` | Reset the traffic and error counters of switch ports. | `devices-switch:rw` |
+| `setSwitchQosMode` | Switch the site between profile-based switch QoS and QoS rules. Every switch re-provisions its QoS. | `devices-switch:rw` |
+| `createSwitchQosRule` | Create a switch QoS rule (by network, port or custom match) that sets the queue and optional DSCP remark; switches that fail to apply it are reported. | `devices-switch:rw` |
+| `updateSwitchQosRule` | Replace a switch QoS rule, keeping its position. | `devices-switch:rw` |
+| `setSwitchQosRuleStatus` | Enable or disable one switch QoS rule. | `devices-switch:rw` |
+| `reorderSwitchQosRules` | Set the evaluation order of all switch QoS rules, verified by readback. | `devices-switch:rw` |
+| `deleteSwitchQosRule` | Delete a switch QoS rule. | `devices-switch:rw` |
+| `setSwitchQosDscpMapping` | Change the queue each DSCP value lands in; all eight queues and every value 0-63 are required. | `devices-switch:rw` |
+| `setSwitchQosQueueScheduling` | Change the scheduling type and weight of the eight switch QoS queues. | `devices-switch:rw` |
+| `setArpDetectionStatus` | Turn switch ARP detection (DAI and IP source guard) on or off for the site. | `devices-switch:rw` |
+| `createArpDetection` | Add the ARP detection entry of a switch, optionally with static IP-MAC-port bindings. | `devices-switch:rw` |
+| `updateArpDetection` | Replace the ports (with their DAI/IP source guard function) or bindings of a switch ARP detection entry. | `devices-switch:rw` |
+| `deleteArpDetection` | Delete the ARP detection entry of a switch. | `devices-switch:rw` |
+| `setDhcpSnoopingStatus` | Turn switch DHCP snooping on or off for the site. | `devices-switch:rw` |
+| `createDhcpSnooping` | Add the DHCP snooping entry of a switch with its ports. | `devices-switch:rw` |
+| `updateDhcpSnooping` | Replace the ports of a switch DHCP snooping entry. | `devices-switch:rw` |
+| `deleteDhcpSnooping` | Delete the DHCP snooping entry of a switch. | `devices-switch:rw` |
+| `createSwitchStaticRoute` | Add a static route to a switch, checked for IP version; warns for enabled and default routes. | `devices-switch:rw` |
+| `updateSwitchStaticRoute` | Replace a switch static route, including its status. | `devices-switch:rw` |
+| `deleteSwitchStaticRoute` | Delete a switch static route. | `devices-switch:rw` |
+| `createSwitchVrf` | Add a VRF to a switch; nothing is sent to switches that refuse the VRF list. | `devices-switch:rw` |
+| `updateSwitchVrf` | Rename a switch VRF or turn its IPv6 on or off. | `devices-switch:rw` |
+| `deleteSwitchVrf` | Delete a switch VRF. | `devices-switch:rw` |
 | `setClientName` | Rename a client (its display name in the controller). Does not affect connectivity; 6.3 ignores an empty name, so set the client's hostName to go back. | `clients:rw` |
 | `setClientLockToAp` | Pin a wireless client to specific APs (lock to AP) or remove the pin, e.g. to keep a static IoT device on its nearest AP. Locking to APs out of its range disconnects the client. | `clients:rw` |
 | `authorizeHotspotClient` | Authorize a client on a hotspot (captive portal) network without it completing the portal, granting it internet access. The API reports acceptance only. | `clients:rw` |
@@ -605,6 +627,7 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `listSiteTemplateBoundSites` | Sites bound to a template with sync status and overrides (paginated). |
 | `listSitesAvailableForTemplate` | Sites that can be bound to a template (paginated). |
 | `getSiteDetail` | Get detailed information about a site, including name, region, timezone, and configuration. |
+| `getSitesStatistic` | Get device, client, health and upgrade counts of up to 100 sites. Requires `siteIds`. |
 | `getSiteDeviceAccount` | Get device account settings for a site. |
 | `getSiteNtpStatus` | Get NTP server status and configuration for a site. |
 | `getSiteRememberSetting` | Get the remember device setting for a site. |
@@ -640,6 +663,7 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | Tool                   | Description                                                                       |
 | ---------------------- | --------------------------------------------------------------------------------- |
 | `listDevices` | Lists provisioned devices for a given site. |
+| `getDeviceStatistics` | Get 5-minute, hourly or daily statistics samples of an AP, gateway, switch or OLT. Requires `deviceMac`, `deviceType`, `granularity`, `start`, `end`, `attrs`. |
 | `getDevice` | [DEPRECATED] Use `listDevices` instead and filter results client-side. This tool filters the site device list in-process; there is no dedicated device-detail endpoint. |
 | `searchDevices` | Searches for devices globally across all sites the user has access to. |
 | `listDevicesStats` | Queries statistics for global adopted devices with pagination and filtering. |
@@ -649,6 +673,37 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `listSwitchPortOverview` | List every switch port in the site with link, speed, duplex, profile and STP state. |
 | `listSwitchPortCounters` | List traffic, error and drop counters for every switch port in the site. |
 | `getSwitchPortView` | Get the per-switch summary of the controller ports view. |
+| `getSwitchQosMode` | Get the site switch QoS mode (profile-based or QoS rules, and whether the move to rules is complete). |
+| `listSwitchQosRules` | List the switch QoS rules in evaluation order, with queue, DSCP remark and bound ports. |
+| `getSwitchQosDscpMapping` | Get the switch QoS queue-to-DSCP map. |
+| `getSwitchQosQueueScheduling` | Get the scheduling type and weight of each switch QoS queue. |
+| `listSwitchQosSelectableDevices` | List the switches (or only their MACs) a QoS rule of a given type can bind to. |
+| `listSwitchQosUpgradableDevices` | List switches that can move from profile-based QoS to QoS rules. |
+| `getSwitchQosDeviceInfo` | Get brief info and capabilities of chosen switches for QoS rules. Requires `switchMacs`. |
+| `getArpDetectionStatus` | Get whether switch ARP detection is on for the site and whether DHCP snooping fills its binding table. |
+| `listArpDetections` | List the switch ARP detection entries (ports per switch), without the full port dump. |
+| `listArpDetectionSwitches` | List switches that support ARP detection, with their ports and the uplink/downlink ports the controller does not allow. |
+| `getArpDetectionPortVlans` | Get the networks and VLANs on each port and LAG of a switch, for IP-MAC-port bindings. Requires `switchMac`. |
+| `getDhcpSnoopingStatus` | Get whether switch DHCP snooping is on for the site. |
+| `listDhcpSnooping` | List the switch DHCP snooping entries (ports per switch), without the full port dump. |
+| `listDhcpSnoopingSwitches` | List switches that support DHCP snooping, with their ports and the uplink/downlink ports the controller does not allow. |
+| `getDhcpSnoopingBindings` | Get the IP-MAC bindings DHCP snooping learned on chosen ports of a switch. Requires `switchMac`, `ports`. |
+| `listSwitchRoutingTable` | Get the routing table of a switch. Requires `switchMac`. |
+| `listSwitchOspfNeighbors` | Get the OSPF neighbor table of a switch. Requires `switchMac`. |
+| `getSwitchSdmUsage` | Get the hardware table entries a switch uses per SDM category. Requires `switchMac`. |
+| `getSwitchL3SdmTemplate` | Get the SDM template a switch runs. Requires `switchMac`. |
+| `getSwitchRpvstInstances` | Get the Rapid PVST+ instances of a switch. Requires `switchMac`. |
+| `getSwitchesRpvstInstances` | Get the Rapid PVST+ VLAN instances of several switches. Requires `switchMacs`. |
+| `getSwitchStpInstanceDetail` | Get one spanning tree instance of a switch. Requires `switchMac`, `stp`. |
+| `listSwitchStaticRoutes` | List the static routes of a switch. Requires `switchMac`. |
+| `listSwitchVrfs` | List the VRFs of a switch. Requires `switchMac`. |
+| `getSwitchNetworkVlanPorts` | Get the ports and LAGs of a switch that carry a network VLAN. Requires `switchMac`, `networkId`, `vlan`. |
+| `listNetworkVlanSwitches` | List the switches that carry a network VLAN, with compact ports. Requires `networkId`, `vlan`. |
+| `getSwitchesCommonNetworks` | Get the networks present on every one of several switches. Requires `switchMacs`. |
+| `getSwitchesHealthTimeline` | Get the health score timeline of several switches. Requires `switchMacs`, `start`, `end`. |
+| `getSwitchPortLayouts` | Get the front-panel port layout of switch models with a non-standard layout (controller-wide). |
+| `getSwitchStatistics` | Get the statistics view of a switch: ports, link, PoE, traffic and uplink. Requires `switchMac`. |
+| `getSwitchStatisticsChart` | Get 5-minute CPU, memory and per-port traffic samples of a switch. Requires `switchMac`, `start`, `end`, `attrs`. |
 | `listSwitchLldpNeighbors` | List LLDP neighbors per port of a switch (uplinks, APs). |
 | `listSwitchInterfaces` | List the VLAN interfaces of a switch. |
 | `getSwitchInterfacesBrief` | Get the brief list of a switch's VLAN interfaces. |

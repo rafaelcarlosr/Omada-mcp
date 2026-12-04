@@ -1067,4 +1067,10 @@ export class DeviceOperations {
     public getApOfdmaConfig(apMac: string, siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {
         return this.getSitesApsOfdma(apMac, siteId, customHeaders);
     }
+
+    /** Front-panel port layout of every switch model the controller knows (controller-wide). */
+    public async getSwitchPortLayouts(customHeaders?: CustomHeaders): Promise<unknown> {
+        const response = await this.request.get<OmadaApiResponse<unknown>>(this.buildPath('/port/layout'), undefined, customHeaders);
+        return this.request.ensureSuccess(response);
+    }
 }
