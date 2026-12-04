@@ -542,6 +542,7 @@ export const SITE_TEMPLATE_ROUTES: Readonly<Record<string, readonly string[]>> =
 
 // Site tools whose every route has a site template mirror; they also accept siteTemplateId.
 export const SITE_TEMPLATE_TOOLS: ReadonlySet<string> = new Set([
+    'checkLanNetwork',
     'checkRadsecUnsupportedDevices',
     'copyWifiCallingProfile',
     'countWlanGroups',
@@ -741,6 +742,7 @@ export const SITE_TEMPLATE_TOOLS: ReadonlySet<string> = new Set([
     'listLanMulticasts',
     'listMdnsProfile',
     'listMdnsRules',
+    'listNetworkDevicePorts',
     'listNetworkVlanDevices',
     'listNetworkVlanPorts',
     'listNetworkVlanSsids',
