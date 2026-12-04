@@ -20,21 +20,22 @@ const changesSchema = z
     .strict();
 
 const inputSchema = siteInputSchema.extend({
-    wlanId: z.string().trim().min(1),
+    wlanId: z.string().trim().min(1).optional().describe('WLAN group ID of the SSID. Leave out to update the SSID by site.'),
     ssidId: z.string().trim().min(1),
     changes: changesSchema,
     dryRun: z.boolean().default(true),
 });
 
 // The parent integrates updateSsidBasicConfig into the client façade.
-type SsidMutationClient = Pick<OmadaClient, 'getSsidDetail'> & Pick<NetworkOperations, 'updateSsidBasicConfig'>;
+type SsidMutationClient = Pick<OmadaClient, 'getSsidDetail' | 'getSsidConfig' | 'updateSiteSsidBasicConfig'> &
+    Pick<NetworkOperations, 'updateSsidBasicConfig'>;
 
 export function registerUpdateSsidTool(server: McpServer, client: SsidMutationClient): void {
     server.registerTool(
         'updateSsid',
         {
             description:
-                'Update SSID name, broadcast visibility, guest network status, or Wi-Fi sharing policy within one WLAN group. Preserves required security settings and verifies requested fields. Changes can disconnect clients. The official basic-config API has no SSID enable/disable field. Defaults to a dry run.',
+                'Update SSID name, broadcast visibility, guest network status, or Wi-Fi sharing policy by WLAN group or, without wlanId, by site. Preserves required security settings and verifies requested fields. Changes can disconnect clients. The official basic-config API has no SSID enable/disable field. Defaults to a dry run.',
             inputSchema: inputSchema.shape,
             annotations: { destructiveHint: true },
         },
@@ -52,7 +53,8 @@ export function registerUpdateSsidTool(server: McpServer, client: SsidMutationCl
             async (args) => {
                 const { wlanId, ssidId, changes, siteId, customHeaders, dryRun } = inputSchema.parse(args);
                 if (Object.keys(changes).length === 0) throw new Error('At least one SSID change is required.');
-                const read = (): Promise<unknown> => client.getSsidDetail(wlanId, ssidId, siteId, customHeaders);
+                const read = (): Promise<unknown> =>
+                    wlanId ? client.getSsidDetail(wlanId, ssidId, siteId, customHeaders) : client.getSsidConfig(ssidId, siteId, customHeaders);
                 const before = parseSsidBasicConfig(await read());
                 const plannedConfig = parseSsidBasicConfig({ ...before, ...changes });
                 // Return only supported public changes, never the security snapshot or credentials.
@@ -70,7 +72,8 @@ export function registerUpdateSsidTool(server: McpServer, client: SsidMutationCl
                         before,
                         read,
                         write: async () => {
-                            await client.updateSsidBasicConfig(wlanId, ssidId, plannedConfig, siteId, customHeaders);
+                            if (wlanId) await client.updateSsidBasicConfig(wlanId, ssidId, plannedConfig, siteId, customHeaders);
+                            else await client.updateSiteSsidBasicConfig(ssidId, plannedConfig, siteId, customHeaders);
                             return { accepted: true };
                         },
                     })),

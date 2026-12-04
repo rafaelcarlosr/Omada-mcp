@@ -11,6 +11,8 @@ type In<S extends z.ZodTypeAny> = z.input<S>;
 const idSchema = z.string().trim().min(1, 'An identifier is required.');
 
 /** Retention fields that can be changed; the available-day lists and the fixed 5-minute/10-minute/hourly values are read-only. */
+/** License device categories the available-license count takes. */
+export const licenseCategorySchema = z.enum(['basic', 'ap', 'l2Switch', 'l3Switch', 'gateway']);
 export const controllerRetentionPayloadSchema = schemas.historyRetention21Schema.omit({
     override: true,
     knownClientAvailableRetentionDays: true,
@@ -209,6 +211,22 @@ export class ControllerSettingOperations {
     public async checkControllerUpdate(payload: In<typeof schemas.channelUpgrade21Schema>, h?: CustomHeaders): Promise<unknown> {
         const data = schemas.channelUpgrade21Schema.parse(payload);
         return await this.call({ url: this.buildPath('/system/setting/channel-update'), method: 'POST', data }, h);
+    }
+
+    // ---- Licenses (only in the combined 00-all.json spec) ----
+    public async getLicenseAutoActive(h?: CustomHeaders): Promise<unknown> {
+        return await this.call({ url: this.buildPath('/license/auto-active'), method: 'GET' }, h);
+    }
+    public async setLicenseAutoActive(autoActive: boolean, h?: CustomHeaders): Promise<unknown> {
+        return await this.call(
+            { url: this.buildPath('/license/auto-active'), method: 'POST', data: { autoActive: z.boolean().parse(autoActive) } },
+            h
+        );
+    }
+    /** Unused licenses of one device category; a controller without cloud licenses answers {}. */
+    public async getAvailableLicenseCount(category: z.input<typeof licenseCategorySchema>, h?: CustomHeaders): Promise<unknown> {
+        const params = { category: licenseCategorySchema.parse(category) };
+        return await this.call({ url: this.buildPath('/licenses/available-license'), method: 'GET', params }, h);
     }
 }
 

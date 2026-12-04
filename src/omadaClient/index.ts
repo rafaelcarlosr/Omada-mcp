@@ -40,6 +40,7 @@ import {
 } from './aps.js';
 import { AuthManager } from './auth.js';
 import { AuthProfileOperations } from './authProfiles.js';
+import { CliConfigOperations, type cliConfigPayloadSchema } from './cliConfigs.js';
 import { ClientOperations, type clientStatGranularitySchema, type clientTimelineTypeSchema, type msRangeSchema } from './client.js';
 import { ControllerOperations } from './controller.js';
 import {
@@ -49,6 +50,7 @@ import {
     type controllerRetentionPayloadSchema,
     type dataRetentionPayloadSchema,
     type generalSettingsPayloadSchema,
+    type licenseCategorySchema,
     type radiusProxyPayloadSchema,
     type remoteLoggingPayloadSchema,
     type webhookCreatePayloadSchema,
@@ -57,6 +59,13 @@ import {
 } from './controllerSettings.js';
 import { DashboardOperations, type secondsRangeSchema as dashboardRangeSchema } from './dashboard.js';
 import { DeviceOperations } from './device.js';
+import {
+    type bridgeDeviceQuerySchema,
+    DeviceExtrasOperations,
+    type deviceRememberSchema,
+    type setDeviceTagsPayloadSchema,
+    type timelineWindowSchema,
+} from './deviceExtras.js';
 import { DeviceStatsOperations, type deviceStatQuerySchema, type statDeviceTypeSchema } from './deviceStats.js';
 import {
     type aclOrderTypeSchema,
@@ -68,6 +77,7 @@ import { GlobalSecurityOperations } from './globalSecurity.js';
 import { type authSurveyPayloadSchema, HotspotAdminOperations, type secondsRangeSchema, type VoucherGroupQuery } from './hotspotAdmin.js';
 import { InsightOperations, type SiteThreatListOptions } from './insight.js';
 import { type batchInterferenceDetectionSchema, InterferenceOperations, type interferenceChecksSchema } from './interference.js';
+import { type isolationFilterSchema, LanNetworkViewOperations, type lanPageQuerySchema } from './lanNetworkViews.js';
 import { LanServiceOperations, type lanMulticastPayloadSchema } from './lanServices.js';
 import { LogOperations, type LogQueryOptions } from './log.js';
 import { LogAdminOperations, type logNotificationBodySchema, type logSelectionSchema } from './logAdmin.js';
@@ -102,7 +112,7 @@ import {
     type rfPlanningSchedulePayloadSchema,
     type rrmSettingPayloadSchema,
 } from './rfPlanning.js';
-import { ScheduleOperations } from './schedules.js';
+import { ScheduleOperations, type upgradeSchedulePayloadSchema } from './schedules.js';
 import { SecurityOperations } from './security.js';
 import { ServiceSettingOperations, type sshSettingPayloadSchema } from './serviceSettings.js';
 import { SiteOperations } from './site.js';
@@ -145,7 +155,7 @@ import {
 import { scopeTemplatePath } from './templateScope.js';
 import { type captureDeviceTypeSchema, type ReportTabRecord, TopologyOperations, type topologyRootNodeSchema } from './topology.js';
 import { VpnOperations } from './vpn.js';
-import { type SsidSection, WirelessOperations } from './wireless.js';
+import { type SsidSection, type siteSsidPayloadSchema, WirelessOperations, type wlanGroupQuerySchema } from './wireless.js';
 
 export type { LogQueryOptions, SiteThreatListOptions };
 
@@ -195,6 +205,9 @@ export class OmadaClient {
     private readonly switchSecurityOps: SwitchSecurityOperations;
     private readonly switchRoutingOps: SwitchRoutingOperations;
     private readonly deviceStatsOps: DeviceStatsOperations;
+    private readonly deviceExtrasOps: DeviceExtrasOperations;
+    private readonly lanNetworkViewOps: LanNetworkViewOperations;
+    private readonly cliConfigOps: CliConfigOperations;
     private readonly profileOps: ProfileOperations;
     private readonly siteServiceOps: SiteServiceOperations;
     private readonly wirelessOps: WirelessOperations;
@@ -267,6 +280,9 @@ export class OmadaClient {
         this.switchSecurityOps = new SwitchSecurityOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.switchRoutingOps = new SwitchRoutingOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.deviceStatsOps = new DeviceStatsOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.deviceExtrasOps = new DeviceExtrasOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.lanNetworkViewOps = new LanNetworkViewOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.cliConfigOps = new CliConfigOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.profileOps = new ProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.siteServiceOps = new SiteServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.wirelessOps = new WirelessOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -4528,6 +4544,32 @@ export class OmadaClient {
     public async getApGroupCount(siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.wirelessOps.getApGroupCount(siteId, h);
     }
+    public async listSiteSsids(siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.wirelessOps.listSiteSsids(siteId, h);
+    }
+    public async listSiteSsidsPage(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.wirelessOps.listSiteSsidsPage(page, pageSize, siteId, h);
+    }
+    public async createSiteSsid(payload: z.input<typeof siteSsidPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.wirelessOps.createSiteSsid(payload, siteId, h);
+    }
+    public async deleteSiteSsid(ssidId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.wirelessOps.deleteSiteSsid(ssidId, siteId, h);
+    }
+    public async updateSiteSsidBasicConfig(
+        ssidId: string,
+        payload: Parameters<WirelessOperations['updateSiteSsidBasicConfig']>[1],
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.wirelessOps.updateSiteSsidBasicConfig(ssidId, payload, siteId, h);
+    }
+    public async listWlanGroupsPage(query: z.input<typeof wlanGroupQuerySchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.wirelessOps.listWlanGroupsPage(query, siteId, h);
+    }
+    public async getWlanGroup(wlanId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.wirelessOps.getWlanGroup(wlanId, siteId, h);
+    }
 
     public async createApGroup(payload: z.input<typeof schemas.createApGroupOpenApiVOSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.wirelessOps.createApGroup(payload, siteId, h);
@@ -5566,5 +5608,198 @@ export class OmadaClient {
 
     public async syncSitesWithTemplate(siteTemplateId: string, siteIds: string[], h?: CustomHeaders): Promise<unknown> {
         return await this.siteTemplateOps.syncSitesWithTemplate(siteTemplateId, siteIds, h);
+    }
+
+    // ---- Device tags, timeline and checks (DeviceExtrasOperations) ----
+    public async createDeviceTag(name: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.createDeviceTag(name, siteId, h);
+    }
+    public async renameDeviceTag(tagId: string, name: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.renameDeviceTag(tagId, name, siteId, h);
+    }
+    public async deleteDeviceTag(tagId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.deleteDeviceTag(tagId, siteId, h);
+    }
+    public async setDeviceTags(payload: z.input<typeof setDeviceTagsPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.setDeviceTags(payload, siteId, h);
+    }
+    public async getDeviceTimeline(
+        deviceMac: string,
+        window: z.input<typeof timelineWindowSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.deviceExtrasOps.getDeviceTimeline(deviceMac, window, siteId, h);
+    }
+    public async checkDeviceMacType(deviceMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.checkDeviceMacType(deviceMac, siteId, h);
+    }
+    public async getDeviceAdoptResult(deviceMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.getDeviceAdoptResult(deviceMac, siteId, h);
+    }
+    public async getDeviceOnlineUpgradeResult(deviceMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.getDeviceOnlineUpgradeResult(deviceMac, siteId, h);
+    }
+    public async getDeviceRememberConfig(deviceMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.getDeviceRememberConfig(deviceMac, siteId, h);
+    }
+    public async setDeviceRememberConfig(
+        deviceMac: string,
+        remember: z.input<typeof deviceRememberSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.deviceExtrasOps.setDeviceRememberConfig(deviceMac, remember, siteId, h);
+    }
+    public async getDeviceUplinkInfo(deviceMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.getDeviceUplinkInfo(deviceMacs, siteId, h);
+    }
+    public async getSiteDeviceIncidentCounts(deviceMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.getSiteDeviceIncidentCounts(deviceMacs, siteId, h);
+    }
+    public async getGlobalDeviceIncidentCounts(deviceMacs: string[], h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceOps.getGlobalDeviceIncidentCounts(deviceMacs, h);
+    }
+    public async checkRadsecUnsupportedDevices(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.checkRadsecUnsupportedDevices(siteId, h);
+    }
+    public async listBridgeGroupedDevices(query: z.input<typeof bridgeDeviceQuerySchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.listBridgeGroupedDevices(query, siteId, h);
+    }
+    public async listBridgeUngroupedDevices(query: z.input<typeof bridgeDeviceQuerySchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.listBridgeUngroupedDevices(query, siteId, h);
+    }
+    public async startFirmwareCheck(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.startFirmwareCheck(siteId, h);
+    }
+    public async getFirmwareCheckTask(taskId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.getFirmwareCheckTask(taskId, siteId, h);
+    }
+
+    // ---- Licenses (ControllerSettingOperations) ----
+    public async getLicenseAutoActive(h?: CustomHeaders): Promise<unknown> {
+        return await this.controllerSettingOps.getLicenseAutoActive(h);
+    }
+    public async setLicenseAutoActive(autoActive: boolean, h?: CustomHeaders): Promise<unknown> {
+        return await this.controllerSettingOps.setLicenseAutoActive(autoActive, h);
+    }
+    public async getAvailableLicenseCount(category: z.input<typeof licenseCategorySchema>, h?: CustomHeaders): Promise<unknown> {
+        return await this.controllerSettingOps.getAvailableLicenseCount(category, h);
+    }
+
+    // ---- LAN network views (LanNetworkViewOperations) ----
+    public async listVlanPurposeNetworks(query: z.input<typeof lanPageQuerySchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.listVlanPurposeNetworks(query, siteId, h);
+    }
+    public async listNetworkVlanDevices(networkId: string, vlan: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.listNetworkVlanDevices(networkId, vlan, siteId, h);
+    }
+    public async listNetworkVlanPorts(
+        networkId: string,
+        vlan: number,
+        page: number,
+        pageSize: number,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.lanNetworkViewOps.listNetworkVlanPorts(networkId, vlan, page, pageSize, siteId, h);
+    }
+    public async listNetworkVlanSsids(
+        networkId: string,
+        vlan: number,
+        page: number,
+        pageSize: number,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.lanNetworkViewOps.listNetworkVlanSsids(networkId, vlan, page, pageSize, siteId, h);
+    }
+    public async getNetworkVlanDeviceSupportPorts(networkId: string, vlan: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.getNetworkVlanDeviceSupportPorts(networkId, vlan, siteId, h);
+    }
+    public async listDhcpServerDevices(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.listDhcpServerDevices(page, pageSize, siteId, h);
+    }
+    public async listNetworkClients(query: z.input<typeof lanPageQuerySchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.listNetworkClients(query, siteId, h);
+    }
+    public async getNetworkBriefProcess(networkId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.getNetworkBriefProcess(networkId, siteId, h);
+    }
+    public async getNetworkProcess(networkId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.getNetworkProcess(networkId, siteId, h);
+    }
+    public async getNetworkDhcpServerCapabilities(networkId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.getNetworkDhcpServerCapabilities(networkId, siteId, h);
+    }
+    public async getNetworkDhcpServerInfo(networkId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.getNetworkDhcpServerInfo(networkId, siteId, h);
+    }
+    public async listLanSwitchSettings(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.listLanSwitchSettings(page, pageSize, siteId, h);
+    }
+    public async listIsolationInterfaces(
+        isolationFilter?: z.input<typeof isolationFilterSchema>,
+        searchKey?: string,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.lanNetworkViewOps.listIsolationInterfaces(isolationFilter, searchKey, siteId, h);
+    }
+    public async listLanNetworksV3(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.listLanNetworksV3(page, pageSize, siteId, h);
+    }
+
+    // ---- Switch CLI configurations (CliConfigOperations) ----
+    public async listCliConfigs(cliType: number, page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.cliConfigOps.listCliConfigs(cliType, page, pageSize, siteId, h);
+    }
+    public async getCliConfig(cliType: number, configId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.cliConfigOps.getCliConfig(cliType, configId, siteId, h);
+    }
+    public async createCliConfig(
+        cliType: number,
+        payload: z.input<typeof cliConfigPayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.cliConfigOps.createCliConfig(cliType, payload, siteId, h);
+    }
+    public async updateCliConfig(
+        cliType: number,
+        configId: string,
+        payload: z.input<typeof cliConfigPayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.cliConfigOps.updateCliConfig(cliType, configId, payload, siteId, h);
+    }
+    public async deleteCliConfig(cliType: number, configId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.cliConfigOps.deleteCliConfig(cliType, configId, siteId, h);
+    }
+    public async listCliDevices(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.cliConfigOps.listCliDevices(siteId, h);
+    }
+    public async listCliImportDevices(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.cliConfigOps.listCliImportDevices(siteId, h);
+    }
+    public async listCliModels(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.cliConfigOps.listCliModels(siteId, h);
+    }
+
+    // ---- Upgrade schedule writes (ScheduleOperations) ----
+    public async createUpgradeSchedule(payload: z.input<typeof upgradeSchedulePayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.scheduleOps.createUpgradeSchedule(payload, siteId, h);
+    }
+    public async updateUpgradeSchedule(
+        scheduleId: string,
+        payload: z.input<typeof upgradeSchedulePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.scheduleOps.updateUpgradeSchedule(scheduleId, payload, siteId, h);
+    }
+    public async deleteUpgradeSchedule(scheduleId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.scheduleOps.deleteUpgradeSchedule(scheduleId, siteId, h);
     }
 }

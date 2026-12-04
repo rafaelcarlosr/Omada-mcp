@@ -33,6 +33,11 @@ describe('tools/deleteSsid', () => {
                 state = [];
                 return Promise.resolve({});
             }),
+            listSiteSsids: vi.fn(async () => state),
+            deleteSiteSsid: vi.fn(() => {
+                state = [];
+                return Promise.resolve({});
+            }),
         };
         const server = {
             registerTool: vi.fn((_name, def, fn) => {
@@ -51,6 +56,14 @@ describe('tools/deleteSsid', () => {
         const result = await handler({ wlanId: 'wlanId-1', ssidId: 'id-1' }, {});
         expect(client.deleteSsid).not.toHaveBeenCalled();
         expect(result.structuredContent).toMatchObject({ status: 'planned', result: { before: current } });
+    });
+
+    it('finds and deletes by site when wlanId is left out', async () => {
+        const result = await handler({ ssidId: 'id-1', siteId: 'site-1', dryRun: false }, {});
+        expect(client.listSiteSsids).toHaveBeenCalledWith('site-1', undefined);
+        expect(client.deleteSiteSsid).toHaveBeenCalledWith('id-1', 'site-1', undefined);
+        expect(client.deleteSsid).not.toHaveBeenCalled();
+        expect(result.structuredContent).toMatchObject({ status: 'verified' });
     });
 
     it('deletes once and verifies absence', async () => {

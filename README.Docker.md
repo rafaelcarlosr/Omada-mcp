@@ -149,7 +149,7 @@ HTTP is not part of the supported container baseline. It only starts when both o
 | `diagnoseLogs` | Reads recent event, alert and audit pages plus log settings; distinguishes unavailable data from empty results and reports incomplete history. |
 | `diagnoseCameraConnectivity` | Resolves a camera client and reads its detail/session evidence; reports missing data and network drilldowns without claiming to diagnose Frigate inference. |
 | `setApRadio` | Previews or updates one supported AP band with advertised channel/width validation, preserved sibling settings and bounded readback verification. |
-| `updateSsid` | Previews or updates SSID name, broadcast visibility, guest status or sharing policy while preserving required security fields. Broadcast visibility is not SSID enable/disable. |
+| `updateSsid` | Previews or updates SSID name, broadcast visibility, guest status or sharing policy while preserving required security fields, by WLAN group or, without `wlanId`, by site. Broadcast visibility is not SSID enable/disable. |
 | `setSwitchPorts` | Previews or updates name, status, PoE, profile or override for 1–32 explicit ports. Checks existence, guards known LAG disruption and reports per-port verification/partial completion. 6.3 cannot bind the built-in Disable profile; use the status operation. |
 | `searchOperations` | Searches only enabled operations by name, description or category. |
 | `describeOperation` | Returns an enabled operation's exact argument schema and permission. |
@@ -261,7 +261,8 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `deleteApGroup` | Delete an AP group; the default group is refused. | `wireless-ssid:rw` |
 | `setSsidApGroups` | Set the AP groups an SSID is broadcast on (replaces the list). | `wireless-ssid:rw` |
 | `setSsidConfig` | Change one SSID section by ID: band steering, Option 82, enable, Hotspot 2.0, load balance, MAC filter, multicast, rate control, rate limits, Wi-Fi Calling, WLAN schedule. | `wireless-ssid:rw` |
-| `deleteSsid` | Delete an SSID. Clients connected to it are disconnected. | `wireless-ssid:rw` |
+| `deleteSsid` | Delete an SSID by WLAN group or, without `wlanId`, by site. Clients connected to it are disconnected. | `wireless-ssid:rw` |
+| `createSiteSsid` | Create an SSID for the site (v2) on every AP group or on chosen AP groups, without picking a WLAN group. | `wireless-ssid:rw` |
 | `createLanNetwork` | Create a LAN network / VLAN (gateway interface with subnet and DHCP, or a switch-only VLAN) for segmentation. Gateways and switches re-provision. | `network-lan:rw` |
 | `updateLanNetwork` | Replace an existing LAN network (subnet, DHCP, VLAN, interfaces). Clients on the network can lose connectivity while devices re-provision. | `network-lan:rw` |
 | `deleteLanNetwork` | Delete a LAN network. The primary network is refused; clients on the network lose connectivity. | `network-lan:rw` |
@@ -379,6 +380,9 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `createSwitchVrf` | Add a VRF to a switch; nothing is sent to switches that refuse the VRF list. | `devices-switch:rw` |
 | `updateSwitchVrf` | Rename a switch VRF or turn its IPv6 on or off. | `devices-switch:rw` |
 | `deleteSwitchVrf` | Delete a switch VRF. | `devices-switch:rw` |
+| `createCliConfig` | Save a switch CLI configuration (inactive; applying it is not exposed), verified by readback. | `devices-switch:rw` |
+| `updateCliConfig` | Change an inactive switch CLI configuration, keeping fields left out. | `devices-switch:rw` |
+| `deleteCliConfig` | Delete one inactive switch CLI configuration. | `devices-switch:rw` |
 | `setClientName` | Rename a client (its display name in the controller). Does not affect connectivity; 6.3 ignores an empty name, so set the client's hostName to go back. | `clients:rw` |
 | `setClientLockToAp` | Pin a wireless client to specific APs (lock to AP) or remove the pin, e.g. to keep a static IoT device on its nearest AP. Locking to APs out of its range disconnects the client. | `clients:rw` |
 | `authorizeHotspotClient` | Authorize a client on a hotspot (captive portal) network without it completing the portal, granting it internet access. The API reports acceptance only. | `clients:rw` |
@@ -451,6 +455,9 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `createPortSchedule` | Turn switch ports on only inside a time range profile. | `schedules:rw` |
 | `updatePortSchedule` | Replace a port schedule (status, time range, ports). | `schedules:rw` |
 | `deletePortSchedule` | Delete a port schedule. | `schedules:rw` |
+| `createUpgradeSchedule` | Create a one-time or repeating firmware upgrade schedule; warns when enabled. | `schedules:rw` |
+| `updateUpgradeSchedule` | Replace a firmware upgrade schedule. | `schedules:rw` |
+| `deleteUpgradeSchedule` | Delete a firmware upgrade schedule. | `schedules:rw` |
 
 #### Profiles
 
@@ -567,6 +574,7 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `testWebhook` | Send a test event to webhook URLs and return the delivery status. | `controller:rw` |
 | `sendTestMail` | Send a test email through an SMTP server. | `controller:rw` |
 | `checkControllerUpdate` | Check TP-Link for a newer controller version; nothing is installed. | `controller:rw` |
+| `setLicenseAutoActive` | Turn automatic license activation for new devices on or off. | `controller:rw` |
 
 #### Dashboard tabs
 
@@ -664,6 +672,16 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | ---------------------- | --------------------------------------------------------------------------------- |
 | `listDevices` | Lists provisioned devices for a given site. |
 | `getDeviceStatistics` | Get 5-minute, hourly or daily statistics samples of an AP, gateway, switch or OLT. Requires `deviceMac`, `deviceType`, `granularity`, `start`, `end`, `attrs`. |
+| `getDeviceTimeline` | Get the online intervals of one device between `start` and `end` (epoch seconds). Requires `deviceMac`. |
+| `checkDeviceMacType` | Check whether a MAC is a device in the site and its type. Requires `deviceMac`. |
+| `getDeviceAdoptResult` | Get the result of the last adoption of a device. Requires `deviceMac`. |
+| `getDeviceOnlineUpgradeResult` | Get the result of the last online firmware upgrade of a device. Requires `deviceMac`. |
+| `getDeviceRememberConfig` | Get a device's remember setting (0 off, 1 on, 2 follow site). Requires `deviceMac`. |
+| `getDeviceUplinkInfo` | Get the upstream device, port, speed and duplex of chosen devices. Requires `deviceMacs`. |
+| `getDeviceIncidentCounts` | Get open incident counts of chosen devices in one site or controller-wide (`global`). Requires `deviceMacs`. |
+| `checkRadsecUnsupportedDevices` | Check whether the site has devices that cannot run RadSec. |
+| `listBridgeGroupDevices` | List devices already in a bridge group or still ungrouped, one page at a time. Requires `grouped`. |
+| `getFirmwareCheckTask` | Get the result of a latest-firmware check: which devices have newer firmware. Requires `taskId`. |
 | `getDevice` | [DEPRECATED] Use `listDevices` instead and filter results client-side. This tool filters the site device list in-process; there is no dedicated device-detail endpoint. |
 | `searchDevices` | Searches for devices globally across all sites the user has access to. |
 | `listDevicesStats` | Queries statistics for global adopted devices with pagination and filtering. |
@@ -702,6 +720,10 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `getSwitchesCommonNetworks` | Get the networks present on every one of several switches. Requires `switchMacs`. |
 | `getSwitchesHealthTimeline` | Get the health score timeline of several switches. Requires `switchMacs`, `start`, `end`. |
 | `getSwitchPortLayouts` | Get the front-panel port layout of switch models with a non-standard layout (controller-wide). |
+| `listCliConfigs` | List switch CLI configurations of one type (site, device or model CLI), paginated. Requires `cliType`. |
+| `getCliConfig` | Get one switch CLI configuration with its commands. Requires `cliType`, `configId`. |
+| `listCliDevices` | List switches a CLI configuration can target (or, with `forImport`, import variables from). |
+| `listCliModels` | List switch models a model CLI can target. |
 | `getSwitchStatistics` | Get the statistics view of a switch: ports, link, PoE, traffic and uplink. Requires `switchMac`. |
 | `getSwitchStatisticsChart` | Get 5-minute CPU, memory and per-port traffic samples of a switch. Requires `switchMac`, `start`, `end`, `attrs`. |
 | `listSwitchLldpNeighbors` | List LLDP neighbors per port of a switch (uplinks, APs). |
@@ -754,6 +776,12 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `getSitesApsLoadBalance` | Get load balance configuration for an AP. Requires `apMac`. |
 | `getSitesApsOfdma` | Get OFDMA configuration for an AP. Requires `apMac`. |
 | `getSitesApsPowerSaving` | Get power saving configuration for an AP. Requires `apMac`. |
+| `createDeviceTag` | Create a device tag, verified by readback. Requires `name`. |
+| `renameDeviceTag` | Rename a device tag, verified by readback. Requires `tagId`, `name`. |
+| `deleteDeviceTag` | Delete a device tag; the preview lists the devices that lose it. Requires `tagId`. |
+| `setDeviceTags` | Replace the tag set of chosen devices, verified from the device list. Requires `deviceMacs`, `tagIds`. |
+| `setDeviceRememberConfig` | Set a device's remember setting (0, 1 or 2), verified by readback. Requires `deviceMac`, `remember`. |
+| `startFirmwareCheck` | Ask the cloud for the latest firmware of every device in the site (nothing is upgraded); returns a task ID. |
 | `setApPowerSaving` | Updates AP power saving configuration with support checks and dry-run preview. Requires `apMac`. |
 | `setApSsidOverrides` | Override SSIDs on one AP only (disable, rename, password, VLAN), verified against the effective SSID state. Requires `apMac`. |
 | `setApVlanSettings` | Change the management and VoIP VLAN of one AP, verified by readback. Requires `apMac`. |
@@ -852,6 +880,19 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `getPortForwardingStatus` | Gets port forwarding status and rules. Required: `type` (`user` or `upnp`). Optional: `page` (default 1), `pageSize` (default 50). |
 | `getLanNetworkList` | [DEPRECATED] Use `getLanNetworkListV2` instead. This tool aggregates all pages; getLanNetworkListV2 is explicitly paginated. |
 | `getLanNetworkListV2` | Get the LAN network list using the v2 API, with richer VLAN and DHCP data (paginated). |
+| `getLanNetworkListV3` | List LAN networks with full settings from the v3 route (paginated). |
+| `listVlanPurposeNetworks` | List VLAN-only networks (paginated). |
+| `listNetworkVlanDevices` | List the devices that carry a network's VLAN. Requires `networkId`, `vlan`. |
+| `listNetworkVlanPorts` | List, per switch, the ports and clients on a network's VLAN (paginated). Requires `networkId`, `vlan`. |
+| `listNetworkVlanSsids` | List the SSIDs that use a network's VLAN (paginated). Requires `networkId`, `vlan`. |
+| `getNetworkVlanDeviceSupportPorts` | Show which device ports can carry a network's VLAN. Requires `networkId`, `vlan`. |
+| `listDhcpServerDevices` | List devices that can serve DHCP for a network, with their capabilities (paginated). |
+| `listNetworkClients` | List clients that can be chosen in network settings (paginated). |
+| `getNetworkProcess` | Get the delivery state of a LAN network change (`brief` for the state only). Requires `networkId`. |
+| `getNetworkDhcpServerCapabilities` | Show what a network's DHCP server can report. Requires `networkId`. |
+| `getNetworkDhcpServerInfo` | Get a network's DHCP pool and free address count. Requires `networkId`. |
+| `listLanSwitchSettings` | List, per switch, the ports using each port profile (paginated). |
+| `listIsolationInterfaces` | List LAN network interfaces with their isolation state. |
 | `getInterfaceLanNetwork` | Gets interface-level LAN network bindings. Optional type filter. |
 | `getInterfaceLanNetworkV2` | Get interface-level LAN network bindings (v2 API). Returns richer per-interface VLAN and network data. |
 | `getLanProfileList` | Gets the list of LAN profiles configured in a site. |
@@ -922,6 +963,9 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `listBlockedCountries` | Lists blocked country codes. |
 | `getSsidConfig` | Gets the complete configuration of one SSID by ID, secrets redacted. |
 | `listDuplicateSsidNames` | Lists SSID names used more than once in the site. |
+| `listSiteSsids` | Lists the SSIDs of a site one page at a time (v2), without going through WLAN groups. |
+| `listWlanGroupsPaged` | Lists WLAN groups one page at a time with a name search, plus the site limits on SSIDs per band. |
+| `getWlanGroup` | Gets one WLAN group by ID. |
 | `listSsidApGroups` | Lists the AP groups an SSID is broadcast on. |
 | `listApGroups` | Lists AP groups with AP count, SSIDs and remaining capacity. |
 | `getApGroup` | Gets one AP group. |
@@ -1216,6 +1260,8 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `getGlobalDashboardOverview` | Get global controller dashboard overview without client data. |
 | `getPortalPort` | Get portal port configuration for the controller web interface. |
 | `getClientRecognition` | Show whether client recognition is on. |
+| `getLicenseAutoActive` | Show whether licenses are activated on new devices automatically. |
+| `getAvailableLicenseCount` | Get unused licenses for one device category. Requires `category`. |
 | `getClientDetailInformation` | Show the client recognition, health, history and data trend switches. |
 | `getControllerDstInfo` | Get the controller daylight saving time state. |
 | `getSiteDstInfo` | Get the daylight saving time state of a site. |
