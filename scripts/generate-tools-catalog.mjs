@@ -246,6 +246,7 @@ const SITE_HELPER_FILES = new Set([
     'cliConfigs.ts',
     'siteStatus.ts',
     'intelliRecover.ts',
+    'dhcpReservationFiles.ts',
     'switchRouting.ts',
     'switchSecurity.ts',
     'vpn.ts',
