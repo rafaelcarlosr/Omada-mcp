@@ -24,7 +24,7 @@ export function registerSetRrmSettingTool(server: McpServer, client: Client): vo
         'setRrmSetting',
         {
             description:
-                'Change automatic WLAN optimization (RRM): mode 1 lets the controller adjust channel, width and power of the RRM-capable APs on its own (listRrmIncompatibleAps shows the others), optionally only inside or outside a time range. Only the fields sent change. The controller needs an SSID on each band (-34800) and refuses changes while an optimization runs (-34803); after an RRM run was started and cancelled in the lab, that lasted about 26 minutes. Defaults to a preview of the current setting and differences; set dryRun:false to apply once and verify by readback.',
+                'Change automatic WLAN optimization (RRM): mode 1 lets the controller adjust channel, width and power of the RRM-capable APs on its own (listRrmIncompatibleAps shows the others), optionally only inside or outside a time range. Only the fields sent change. The controller needs an SSID on each band (-34800) and refuses changes while an optimization runs (-34803); after an RRM run was started and cancelled in the lab, that lasted about 70 minutes and cleared on its own. Defaults to a preview of the current setting and differences; set dryRun:false to apply once and verify by readback.',
             inputSchema: inputSchema.shape,
             annotations: { destructiveHint: true },
         },

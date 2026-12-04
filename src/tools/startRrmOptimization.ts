@@ -18,7 +18,7 @@ export function registerStartRrmOptimizationTool(server: McpServer, client: Clie
         'startRrmOptimization',
         {
             description:
-                'Start an automatic WLAN optimization (RRM) run now on the RRM-capable APs of the site (listRrmIncompatibleAps shows the others). It can change channels, widths and power. getWlanOptimizationStatus and the RRM dashboard show its progress; cancelRfPlanning stops it, but the controller can keep refusing RRM setting changes (-34803) for a long time afterwards (about 26 minutes in the lab). Defaults to a preview; set dryRun:false to start once.',
+                'Start an automatic WLAN optimization (RRM) run now on the RRM-capable APs of the site (listRrmIncompatibleAps shows the others). It can change channels, widths and power. getWlanOptimizationStatus and the RRM dashboard show its progress; cancelRfPlanning stops it, but the controller can keep refusing RRM setting changes (-34803) for a long time afterwards (about 70 minutes in the lab, clearing on its own). Defaults to a preview; set dryRun:false to start once.',
             inputSchema: inputSchema.shape,
             annotations: { destructiveHint: true },
         },
