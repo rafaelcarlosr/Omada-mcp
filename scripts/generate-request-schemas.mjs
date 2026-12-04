@@ -204,6 +204,12 @@ const TARGETS = [
             'SessionLimitRuleOpenApiVO',
             'Session limit entity',
             'BandwidthControl',
+            'OswQosRuleVO',
+            'OswQosRuleStatusVO',
+            'QueueSchedulerMappingVO',
+            'DscpMappingVO',
+            'OswQosModeVO',
+            'DragSortIndexVO',
         ],
     },
     {

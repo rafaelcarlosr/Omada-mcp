@@ -83,6 +83,7 @@ import { registerCreateSslVpnUserGroupTool } from './createSslVpnUserGroup.js';
 import { registerCreateStaticRouteTool } from './createStaticRoute.js';
 import { registerCreateSwitchAclTool } from './createSwitchAcl.js';
 import { registerCreateSwitchPortTagTool } from './createSwitchPortTag.js';
+import { registerCreateSwitchQosRuleTool } from './createSwitchQosRule.js';
 import { registerCreateTimeRangeProfileTool } from './createTimeRangeProfile.js';
 import { registerCreateUrlFilterRuleTool } from './createUrlFilterRule.js';
 import { registerCreateVoucherGroupTool } from './createVoucherGroup.js';
@@ -163,6 +164,7 @@ import { registerDeleteSslVpnUserGroupTool } from './deleteSslVpnUserGroup.js';
 import { registerDeleteStaticRouteTool } from './deleteStaticRoute.js';
 import { registerDeleteSurveyResultsTool } from './deleteSurveyResults.js';
 import { registerDeleteSwitchPortTagTool } from './deleteSwitchPortTag.js';
+import { registerDeleteSwitchQosRuleTool } from './deleteSwitchQosRule.js';
 import { registerDeleteTimeRangeProfileTool } from './deleteTimeRangeProfile.js';
 import { registerDeleteUrlFilterRuleTool } from './deleteUrlFilterRule.js';
 import { registerDeleteVoucherGroupTool } from './deleteVoucherGroup.js';
@@ -541,6 +543,10 @@ import { registerGetSwitchInterfacesBriefTool } from './getSwitchInterfacesBrief
 import { registerGetSwitchOuiAutoAddVlanTool } from './getSwitchOuiAutoAddVlan.js';
 import { registerGetSwitchOuiAutoAddVlanAllSupportTool } from './getSwitchOuiAutoAddVlanAllSupport.js';
 import { registerGetSwitchPortViewTool } from './getSwitchPortView.js';
+import { registerGetSwitchQosDeviceInfoTool } from './getSwitchQosDeviceInfo.js';
+import { registerGetSwitchQosDscpMappingTool } from './getSwitchQosDscpMapping.js';
+import { registerGetSwitchQosModeTool } from './getSwitchQosMode.js';
+import { registerGetSwitchQosQueueSchedulingTool } from './getSwitchQosQueueScheduling.js';
 import { registerGetSwitchStackDetailTool } from './getSwitchStackDetail.js';
 import { registerGetSwitchVlanInterfaceTool } from './getSwitchVlanInterface.js';
 import { registerGetSyslogConfigTool } from './getSyslogConfig.js';
@@ -741,6 +747,9 @@ import { registerListSwitchPortLagNetworksTool } from './listSwitchPortLagNetwor
 import { registerListSwitchPortOverviewTool } from './listSwitchPortOverview.js';
 import { registerListSwitchPortPoeInfoTool } from './listSwitchPortPoeInfo.js';
 import { registerListSwitchPortTagsTool } from './listSwitchPortTags.js';
+import { registerListSwitchQosRulesTool } from './listSwitchQosRules.js';
+import { registerListSwitchQosSelectableDevicesTool } from './listSwitchQosSelectableDevices.js';
+import { registerListSwitchQosUpgradableDevicesTool } from './listSwitchQosUpgradableDevices.js';
 import { registerListTimeRangeProfilesTool } from './listTimeRangeProfiles.js';
 import { registerListTopologyAvailableSsidsTool } from './listTopologyAvailableSsids.js';
 import { registerListTopologyClientsOfDevicesTool } from './listTopologyClientsOfDevices.js';
@@ -788,6 +797,7 @@ import { registerReorderGatewayCustomAclsTool } from './reorderGatewayCustomAcls
 import { registerReorderPolicyRoutesTool } from './reorderPolicyRoutes.js';
 import { registerReorderReportTabsTool } from './reorderReportTabs.js';
 import { registerReorderSessionLimitRulesTool } from './reorderSessionLimitRules.js';
+import { registerReorderSwitchQosRulesTool } from './reorderSwitchQosRules.js';
 import { registerReorderUrlFilterRulesTool } from './reorderUrlFilterRules.js';
 import { registerResetAttackDefenseSettingTool } from './resetAttackDefenseSetting.js';
 import { registerResetDashboardTabTool } from './resetDashboardTab.js';
@@ -888,6 +898,10 @@ import { registerSetSsidApGroupsTool } from './setSsidApGroups.js';
 import { registerSetSsidConfigTool } from './setSsidConfig.js';
 import { registerSetSwitchGeneralConfigTool } from './setSwitchGeneralConfig.js';
 import { registerSetSwitchPortsTool } from './setSwitchPorts.js';
+import { registerSetSwitchQosDscpMappingTool } from './setSwitchQosDscpMapping.js';
+import { registerSetSwitchQosModeTool } from './setSwitchQosMode.js';
+import { registerSetSwitchQosQueueSchedulingTool } from './setSwitchQosQueueScheduling.js';
+import { registerSetSwitchQosRuleStatusTool } from './setSwitchQosRuleStatus.js';
 import { registerSetTopologyRootNodeTool } from './setTopologyRootNode.js';
 import { registerSetUiInterfaceTool } from './setUiInterface.js';
 import { registerSetUpnpSettingTool } from './setUpnpSetting.js';
@@ -972,6 +986,7 @@ import { registerUpdateSslVpnUserGroupTool } from './updateSslVpnUserGroup.js';
 import { registerUpdateStaticRouteTool } from './updateStaticRoute.js';
 import { registerUpdateSwitchAclTool } from './updateSwitchAcl.js';
 import { registerUpdateSwitchPortTagTool } from './updateSwitchPortTag.js';
+import { registerUpdateSwitchQosRuleTool } from './updateSwitchQosRule.js';
 import { registerUpdateTimeRangeProfileTool } from './updateTimeRangeProfile.js';
 import { registerUpdateUrlFilterRuleTool } from './updateUrlFilterRule.js';
 import { registerUpdateVpnUserTool } from './updateVpnUser.js';
@@ -2003,6 +2018,21 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerStartSwitchCableTestTool, category: 'devices-switch', permission: 'write' },
     { fn: registerCancelSwitchCableTestTool, category: 'devices-switch', permission: 'write' },
     { fn: registerClearSwitchPortCountersTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerGetSwitchQosModeTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerListSwitchQosRulesTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerGetSwitchQosDscpMappingTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerGetSwitchQosQueueSchedulingTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerListSwitchQosSelectableDevicesTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerListSwitchQosUpgradableDevicesTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerGetSwitchQosDeviceInfoTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerSetSwitchQosModeTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerCreateSwitchQosRuleTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerUpdateSwitchQosRuleTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerSetSwitchQosRuleStatusTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerReorderSwitchQosRulesTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerDeleteSwitchQosRuleTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerSetSwitchQosDscpMappingTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerSetSwitchQosQueueSchedulingTool, category: 'devices-switch', permission: 'write' },
     { fn: registerSetClientNameTool, category: 'clients', permission: 'write' },
     { fn: registerSetClientLockToApTool, category: 'clients', permission: 'write' },
     { fn: registerAuthorizeHotspotClientTool, category: 'clients', permission: 'write' },

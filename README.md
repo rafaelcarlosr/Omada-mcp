@@ -411,6 +411,14 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `startSwitchCableTest` | Start a cable diagnostic; the uplink and ports with devices are refused unless allowDisruption is true. | `devices-switch:rw` |
 | `cancelSwitchCableTest` | Cancel a running cable test. | `devices-switch:rw` |
 | `clearSwitchPortCounters` | Reset the traffic and error counters of switch ports. | `devices-switch:rw` |
+| `setSwitchQosMode` | Switch the site between profile-based switch QoS and QoS rules. Every switch re-provisions its QoS. | `devices-switch:rw` |
+| `createSwitchQosRule` | Create a switch QoS rule (by network, port or custom match) that sets the queue and optional DSCP remark; switches that fail to apply it are reported. | `devices-switch:rw` |
+| `updateSwitchQosRule` | Replace a switch QoS rule, keeping its position. | `devices-switch:rw` |
+| `setSwitchQosRuleStatus` | Enable or disable one switch QoS rule. | `devices-switch:rw` |
+| `reorderSwitchQosRules` | Set the evaluation order of all switch QoS rules, verified by readback. | `devices-switch:rw` |
+| `deleteSwitchQosRule` | Delete a switch QoS rule. | `devices-switch:rw` |
+| `setSwitchQosDscpMapping` | Change the queue each DSCP value lands in; all eight queues and every value 0-63 are required. | `devices-switch:rw` |
+| `setSwitchQosQueueScheduling` | Change the scheduling type and weight of the eight switch QoS queues. | `devices-switch:rw` |
 | `setClientName` | Rename a client (its display name in the controller). Does not affect connectivity; 6.3 ignores an empty name, so set the client's hostName to go back. | `clients:rw` |
 | `setClientLockToAp` | Pin a wireless client to specific APs (lock to AP) or remove the pin, e.g. to keep a static IoT device on its nearest AP. Locking to APs out of its range disconnects the client. | `clients:rw` |
 | `authorizeHotspotClient` | Authorize a client on a hotspot (captive portal) network without it completing the portal, granting it internet access. The API reports acceptance only. | `clients:rw` |
@@ -720,7 +728,7 @@ Site listing, client monitoring, and client-level operational controls (rate lim
 Device inventory, per-device detail (switches, gateways, APs), firmware, cable tests, and device configuration.
 
 <details>
-<summary>Read tools (109)</summary>
+<summary>Read tools (116)</summary>
 
 | Tool | Description |
 |---|---|
@@ -734,6 +742,13 @@ Device inventory, per-device detail (switches, gateways, APs), firmware, cable t
 | `listSwitchPortOverview` | List every switch port in the site with link, speed, duplex, profile and STP state. |
 | `listSwitchPortCounters` | List traffic, error and drop counters for every switch port in the site. |
 | `getSwitchPortView` | Get the per-switch summary of the controller ports view. |
+| `getSwitchQosMode` | Get the site switch QoS mode (profile-based or QoS rules, and whether the move to rules is complete). |
+| `listSwitchQosRules` | List the switch QoS rules in evaluation order, with queue, DSCP remark and bound ports. |
+| `getSwitchQosDscpMapping` | Get the switch QoS queue-to-DSCP map. |
+| `getSwitchQosQueueScheduling` | Get the scheduling type and weight of each switch QoS queue. |
+| `listSwitchQosSelectableDevices` | List the switches (or only their MACs) a QoS rule of a given type can bind to. |
+| `listSwitchQosUpgradableDevices` | List switches that can move from profile-based QoS to QoS rules. |
+| `getSwitchQosDeviceInfo` | Get brief info and capabilities of chosen switches for QoS rules. Requires `switchMacs`. |
 | `listSwitchLldpNeighbors` | List LLDP neighbors per port of a switch (uplinks, APs). |
 | `listSwitchInterfaces` | List the VLAN interfaces of a switch. |
 | `getSwitchInterfacesBrief` | Get the brief list of a switch's VLAN interfaces. |

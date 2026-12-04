@@ -702,6 +702,7 @@ export const SITE_TEMPLATE_TOOLS: ReadonlySet<string> = new Set([
     'getSsidsBySite',
     'getSwitchOuiAutoAddVlan',
     'getSwitchOuiAutoAddVlanAllSupport',
+    'getSwitchQosDscpMapping',
     'getTrafficPriority',
     'getUpnpSetting',
     'getUrlFilterBlacklist',

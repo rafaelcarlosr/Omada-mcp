@@ -118,6 +118,13 @@ import {
 import { SiteTemplateOperations, type siteTemplateCreateSchema } from './siteTemplates.js';
 import { type healthRangeSchema, SwitchOperations, type switchGeneralSettingsSchema } from './switches.js';
 import { type SwitchPortChange, SwitchPortOperations, type SwitchPortPatch } from './switchPorts.js';
+import {
+    SwitchQosOperations,
+    type switchQosDscpMappingPayloadSchema,
+    type switchQosModePayloadSchema,
+    type switchQosQueueSchedulingPayloadSchema,
+    type switchQosRulePayloadSchema,
+} from './switchQos.js';
 import { scopeTemplatePath } from './templateScope.js';
 import { type captureDeviceTypeSchema, type ReportTabRecord, TopologyOperations, type topologyRootNodeSchema } from './topology.js';
 import { VpnOperations } from './vpn.js';
@@ -167,6 +174,7 @@ export class OmadaClient {
     private readonly apOps: ApOperations;
     private readonly interferenceOps: InterferenceOperations;
     private readonly rfPlanningOps: RfPlanningOperations;
+    private readonly switchQosOps: SwitchQosOperations;
     private readonly profileOps: ProfileOperations;
     private readonly siteServiceOps: SiteServiceOperations;
     private readonly wirelessOps: WirelessOperations;
@@ -235,6 +243,7 @@ export class OmadaClient {
         this.apOps = new ApOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.interferenceOps = new InterferenceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.rfPlanningOps = new RfPlanningOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.switchQosOps = new SwitchQosOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.profileOps = new ProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.siteServiceOps = new SiteServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.wirelessOps = new WirelessOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -3078,6 +3087,69 @@ export class OmadaClient {
         customHeaders?: CustomHeaders
     ): Promise<unknown> {
         return await this.clientOps.getClientIncidentCounts(payload, siteId, customHeaders);
+    }
+
+    // ---- Switch QoS (SwitchQosOperations) ----
+    public async getSwitchQosMode(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchQosOps.getSwitchQosMode(siteId, h);
+    }
+    public async setSwitchQosMode(payload: z.input<typeof switchQosModePayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchQosOps.setSwitchQosMode(payload, siteId, h);
+    }
+    public async listSwitchQosRules(siteId?: string, h?: CustomHeaders, searchKey?: string): Promise<unknown[]> {
+        return await this.switchQosOps.listSwitchQosRules(siteId, h, searchKey);
+    }
+    public async createSwitchQosRule(payload: z.input<typeof switchQosRulePayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchQosOps.createSwitchQosRule(payload, siteId, h);
+    }
+    public async updateSwitchQosRule(
+        ruleId: string,
+        payload: z.input<typeof switchQosRulePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchQosOps.updateSwitchQosRule(ruleId, payload, siteId, h);
+    }
+    public async setSwitchQosRuleStatus(ruleId: string, status: boolean, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchQosOps.setSwitchQosRuleStatus(ruleId, status, siteId, h);
+    }
+    public async deleteSwitchQosRule(ruleId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchQosOps.deleteSwitchQosRule(ruleId, siteId, h);
+    }
+    public async reorderSwitchQosRules(indexes: Record<string, number>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchQosOps.reorderSwitchQosRules(indexes, siteId, h);
+    }
+    public async getSwitchQosDscpMapping(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchQosOps.getSwitchQosDscpMapping(siteId, h);
+    }
+    public async setSwitchQosDscpMapping(
+        payload: z.input<typeof switchQosDscpMappingPayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchQosOps.setSwitchQosDscpMapping(payload, siteId, h);
+    }
+    public async getSwitchQosQueueScheduling(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchQosOps.getSwitchQosQueueScheduling(siteId, h);
+    }
+    public async setSwitchQosQueueScheduling(
+        payload: z.input<typeof switchQosQueueSchedulingPayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchQosOps.setSwitchQosQueueScheduling(payload, siteId, h);
+    }
+    public async listSwitchQosSelectableDevices(ruleType: number, siteId?: string, h?: CustomHeaders, networkId?: string): Promise<unknown[]> {
+        return await this.switchQosOps.listSwitchQosSelectableDevices(ruleType, siteId, h, networkId);
+    }
+    public async getSwitchQosSelectableDeviceMacs(ruleType: number, siteId?: string, h?: CustomHeaders, networkId?: string): Promise<unknown> {
+        return await this.switchQosOps.getSwitchQosSelectableDeviceMacs(ruleType, siteId, h, networkId);
+    }
+    public async listSwitchQosUpgradableDevices(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchQosOps.listSwitchQosUpgradableDevices(siteId, h);
+    }
+    public async getSwitchQosDeviceInfo(switchMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchQosOps.getSwitchQosDeviceInfo(switchMacs, siteId, h);
     }
 
     // ---- WLAN optimization, RRM and site radio settings (RfPlanningOperations) ----
