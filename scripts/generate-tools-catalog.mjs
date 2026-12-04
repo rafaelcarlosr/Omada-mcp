@@ -248,6 +248,7 @@ const SITE_HELPER_FILES = new Set([
     'serviceSettings.ts',
     'portals.ts',
     'interference.ts',
+    'rfPlanning.ts',
 ]);
 for (const file of readdirSync(clientDir).filter((name) => name.endsWith('.ts') && name !== 'requestSchemas.ts')) {
     const text = readFileSync(join(clientDir, file), 'utf8');
@@ -279,14 +280,18 @@ for (const file of readdirSync(clientDir).filter((name) => name.endsWith('.ts') 
         }
         continue;
     }
-    // download(siteId, suffix) GETs a /files/sites export. list() takes a version literal as its fourth argument in most
-    // helper files; interference.ts passes query params there instead, so only a 'vN' literal counts as a version.
-    for (const match of text.matchAll(/this\.(send|list|download)\(/g)) {
+    // download(siteId, suffix) GETs and exportFile(siteId, suffix, body) POSTs a /files/sites export. send() and list()
+    // take a version literal as their sixth and fourth argument in most helper files; interference.ts and rfPlanning.ts
+    // pass query params there instead, so only a 'vN' literal counts as a version.
+    for (const match of text.matchAll(/this\.(send|list|download|exportFile)\(/g)) {
         const { args } = callArguments(text, match.index + match[0].length - 1);
         const consts = localConsts(text, match.index);
-        const listVersion = match[1] === 'list' && /^'v\d'$/.test(args[3] ?? '') ? args[3] : undefined;
-        const [method, suffixArg, versionArg] = match[1] === 'send' ? [args[0].slice(1, -1), args[2], args[5]] : ['GET', args[1], listVersion];
-        const prefix = match[1] === 'download' ? '/files/sites/' : '/sites/';
+        const literal = (arg) => (/^'v\d'$/.test(arg ?? '') ? arg : undefined);
+        const [method, suffixArg, versionArg] =
+            match[1] === 'send'
+                ? [args[0].slice(1, -1), args[2], literal(args[5])]
+                : [match[1] === 'exportFile' ? 'POST' : 'GET', args[1], match[1] === 'list' ? literal(args[3]) : undefined];
+        const prefix = match[1] === 'download' || match[1] === 'exportFile' ? '/files/sites/' : '/sites/';
         const templates = candidates(suffixArg ?? '', consts).map((suffix) => `${prefix}\${siteId}${suffix}`);
         addRoute(method.toUpperCase(), versionsOf(versionArg), templates, file, consts, memberAt(members, match.index));
     }

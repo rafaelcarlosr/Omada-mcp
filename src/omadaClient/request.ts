@@ -255,13 +255,15 @@ export class RequestHandler {
     }
 
     /**
-     * Fetch all pages of a paginated API endpoint.
+     * Fetch all pages of a paginated API endpoint. A few 6.3 routes name their page parameters
+     * currentPage/currentPageSize and refuse page/pageSize (HTTP 400); pass those names as pageParams.
      */
     public async fetchPaginated<T>(
         path: string,
         params: Record<string, unknown> = {},
         customHeaders?: CustomHeaders,
-        pageSize: number = DEFAULT_PAGE_SIZE
+        pageSize: number = DEFAULT_PAGE_SIZE,
+        pageParams: readonly [page: string, pageSize: string] = ['page', 'pageSize']
     ): Promise<T[]> {
         if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > DEFAULT_PAGE_SIZE) {
             throw new Error(`Pagination page size must be an integer from 1 to ${DEFAULT_PAGE_SIZE}`);
@@ -276,8 +278,8 @@ export class RequestHandler {
                 path,
                 {
                     ...params,
-                    page,
-                    pageSize,
+                    [pageParams[0]]: page,
+                    [pageParams[1]]: pageSize,
                 },
                 customHeaders
             );

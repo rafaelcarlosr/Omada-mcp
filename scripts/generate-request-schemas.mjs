@@ -95,6 +95,10 @@ const TARGETS = [
             'SiteMulticastRateLimitSetting',
             'SiteJumboOpenApiVO',
             'SiteLagHashAlgOpenApiVO',
+            'SiteRoamingSetting',
+            'SiteMeshSetting',
+            'SiteBandSteeringSetting',
+            'SiteBeaconControlSetting',
         ],
     },
     {
@@ -125,6 +129,10 @@ const TARGETS = [
             'UpdateApGroupOpenApiVO',
             'UpdateSsidBindApGroupOpenApiVO',
             'LanMulticastVO',
+            'RFPlanningScheduleConfigOpenApiVO',
+            'RF Planning Deploy Config',
+            'Optimization Strategy',
+            'Applied Config',
         ],
     },
     {
@@ -223,6 +231,7 @@ const TARGETS = [
             'ConfigIotServerOpenApiVO',
             'MldOpenApiVO',
             'IotRadioSettingOpenApiVO',
+            'RrmSettingOpenApiVO',
         ],
     },
     {
