@@ -26,7 +26,18 @@ import type {
 import { readUploadFile, type UploadFile } from '../utils/uploadFile.js';
 import { AccountOperations } from './account.js';
 import { ActionOperations } from './actions.js';
-import { ApOperations } from './aps.js';
+import {
+    ApOperations,
+    type apAntennaPayloadSchema,
+    type apLagPayloadSchema,
+    type apManagementWlanPayloadSchema,
+    type apMoveSitePayloadSchema,
+    type apsLagPayloadSchema,
+    type apsPortConfigPayloadSchema,
+    type apsVlanPayloadSchema,
+    type apUplinkPayloadSchema,
+    type apVlanPayloadSchema,
+} from './aps.js';
 import { AuthManager } from './auth.js';
 import { AuthProfileOperations } from './authProfiles.js';
 import { ClientOperations, type clientStatGranularitySchema, type clientTimelineTypeSchema, type msRangeSchema } from './client.js';
@@ -2866,6 +2877,106 @@ export class OmadaClient {
 
     public async getApManagementWlan(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.apOps.getApManagementWlan(apMac, siteId, h);
+    }
+
+    public async getApVlanSettings(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.getApVlanSettings(apMac, siteId, h);
+    }
+
+    public async setApVlanSettings(
+        apMac: string,
+        payload: z.input<typeof apVlanPayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.apOps.setApVlanSettings(apMac, payload, siteId, h);
+    }
+
+    public async setApsVlanSettings(payload: z.input<typeof apsVlanPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.setApsVlanSettings(payload, siteId, h);
+    }
+
+    public async setApLagConfig(apMac: string, payload: z.input<typeof apLagPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.setApLagConfig(apMac, payload, siteId, h);
+    }
+
+    public async setApsLagConfig(payload: z.input<typeof apsLagPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.setApsLagConfig(payload, siteId, h);
+    }
+
+    public async getApAntennaSetting(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.getApAntennaSetting(apMac, siteId, h);
+    }
+
+    public async setApAntennaSetting(
+        apMac: string,
+        payload: z.input<typeof apAntennaPayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.apOps.setApAntennaSetting(apMac, payload, siteId, h);
+    }
+
+    public async setApManagementWlan(
+        apMac: string,
+        payload: z.input<typeof apManagementWlanPayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.apOps.setApManagementWlan(apMac, payload, siteId, h);
+    }
+
+    public async setApUplinkConfig(
+        apMac: string,
+        payload: z.input<typeof apUplinkPayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.apOps.setApUplinkConfig(apMac, payload, siteId, h);
+    }
+
+    public async setApsPortConfig(payload: z.input<typeof apsPortConfigPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.setApsPortConfig(payload, siteId, h);
+    }
+
+    public async getApBridgeInfo(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.getApBridgeInfo(apMac, siteId, h);
+    }
+
+    public async getApPairingWindowResult(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.getApPairingWindowResult(apMac, siteId, h);
+    }
+
+    public async startApPairingWindow(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.startApPairingWindow(apMac, siteId, h);
+    }
+
+    public async stopApPairingWindow(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.stopApPairingWindow(apMac, siteId, h);
+    }
+
+    public async changeApBridgeRole(mainMac: string, clientMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.changeApBridgeRole(mainMac, clientMac, siteId, h);
+    }
+
+    public async startApSpeedTest(apMac: string, childMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.startApSpeedTest(apMac, childMac, siteId, h);
+    }
+
+    public async listApMeshCandidateParents(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.apOps.listApMeshCandidateParents(apMac, siteId, h);
+    }
+
+    public async updateApGpsLocation(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.updateApGpsLocation(apMac, siteId, h);
+    }
+
+    public async getApsChannelInfo(apMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.getApsChannelInfo(apMacs, siteId, h);
+    }
+
+    public async moveApsToSite(payload: z.input<typeof apMoveSitePayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.apOps.moveApsToSite(payload, siteId, h);
     }
 
     public async listApPortVlans(apMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown[]> {

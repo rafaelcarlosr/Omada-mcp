@@ -720,7 +720,7 @@ Site listing, client monitoring, and client-level operational controls (rate lim
 Device inventory, per-device detail (switches, gateways, APs), firmware, cable tests, and device configuration.
 
 <details>
-<summary>Read tools (103)</summary>
+<summary>Read tools (109)</summary>
 
 | Tool | Description |
 |---|---|
@@ -808,6 +808,12 @@ Device inventory, per-device detail (switches, gateways, APs), firmware, cable t
 | `getApL3Access` | Get the L3 access setting of an AP. Requires `apMac`. |
 | `getApLagConfig` | Get the uplink LAG setting of an AP, or whether it is unsupported. Requires `apMac`. |
 | `getApManagementWlan` | Get the management SSID of an AP. Requires `apMac`. |
+| `getApVlanSettings` | Get the management and VoIP VLAN of an AP (v2 route). Requires `apMac`. |
+| `getApAntennaSetting` | Get the antenna mode and per-band gain of an AP with switchable antennas. Requires `apMac`. |
+| `getApBridgeInfo` | Get the point-to-point bridge group (main AP and client APs) of a bridge AP. Requires `apMac`. |
+| `getApPairingWindowResult` | Get the pairing window state and the client APs found by a bridge AP. Requires `apMac`. |
+| `listApMeshCandidateParents` | List the APs a mesh AP could use as its uplink parent, with hops, RSSI and the recommended one. Requires `apMac`. |
+| `getApsChannelInfo` | Get the channels, DFS flags, power and widths each radio of the listed APs may use. Requires `apMacs`. |
 | `listApPortVlans` | List the VLANs on the LAN ports of an AP. Requires `apMac`. |
 | `getApSsidOverrides` | Get the per-AP SSID overrides of an AP, with the ssidEntryId values for `setApSsidOverrides`. Requires `apMac`. |
 | `getApRfScanResult` | Get the latest RF scan result of an AP. Requires `apMac`. |
@@ -831,12 +837,26 @@ Device inventory, per-device detail (switches, gateways, APs), firmware, cable t
 </details>
 
 <details>
-<summary>Write tools (11)</summary>
+<summary>Write tools (25)</summary>
 
 | Tool | Description |
 |---|---|
 | `setApPowerSaving` | Updates AP power saving configuration with support checks and dry-run preview. Requires `apMac`. |
 | `setApSsidOverrides` | Override SSIDs on one AP only (disable, rename, password, VLAN), verified against the effective SSID state. Requires `apMac`. |
+| `setApVlanSettings` | Change the management and VoIP VLAN of one AP, verified by readback. Requires `apMac`. |
+| `setApsVlanSettings` | Apply one management/VoIP VLAN setting to several APs; refused APs are listed and the rest verified. Requires `apMacs`. |
+| `setApLagConfig` | Turn uplink LAG of one dual-uplink AP on or off or change its hash mode, verified by readback. Requires `apMac`. |
+| `setApsLagConfig` | Apply one LAG setting to several APs; per-AP refusals (-39413) are listed and the rest verified. Requires `apMacs`. |
+| `setApAntennaSetting` | Change the antenna mode and gain of an AP with switchable antennas, verified by readback. Requires `apMac`. |
+| `setApManagementWlan` | Change the management SSID of an AP that offers one, verified by readback (PSK write-only). Requires `apMac`. |
+| `setApUplinkConfig` | Choose the uplink port of an AP with several Ethernet ports, or automatic, verified by readback. Requires `apMac`. |
+| `setApsPortConfig` | Configure the same LAN ports (status, VLAN, PoE out, rate limits) on several APs with downlink ports. Requires `apMacs`. |
+| `startApPairingWindow` | Open the pairing window of a bridge main AP. Requires `apMac`. |
+| `stopApPairingWindow` | Close the pairing window of a bridge main AP. Requires `apMac`. |
+| `changeApBridgeRole` | Swap the main and client roles of a point-to-point bridge pair. Requires `mainMac` and `clientMac`. |
+| `startApSpeedTest` | Start a speed test between a main AP and its mesh or bridge client. Requires `apMac` and `childMac`. |
+| `updateApGpsLocation` | Replace an AP's stored location with the position its GPS reports. Requires `apMac`. |
+| `moveApsToSite` | Move APs to another site, verified by listing them in the target site. Requires `apMacs` and `targetSiteId`. |
 | `startApRfScan` | Start an RF scan on an AP; clients on the scanned bands lose service while it runs. Requires `apMac`. |
 | `startBatchInterferenceDetection` | Start interference detection on the listed APs only; returns the run's `historyId`. Clients can see short interruptions. |
 | `startApInterferenceDetection` | Start interference detection on one AP; clients can see short interruptions. Requires `apMac`. |
