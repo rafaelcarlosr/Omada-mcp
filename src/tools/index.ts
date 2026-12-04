@@ -78,6 +78,7 @@ import { registerCreateServiceTypeTool } from './createServiceType.js';
 import { registerCreateSessionLimitRuleTool } from './createSessionLimitRule.js';
 import { registerCreateSiteTool } from './createSite.js';
 import { registerCreateSiteFromTemplateTool } from './createSiteFromTemplate.js';
+import { registerCreateSiteSsidTool } from './createSiteSsid.js';
 import { registerCreateSiteTagTool } from './createSiteTag.js';
 import { registerCreateSiteTemplateTool } from './createSiteTemplate.js';
 import { registerCreateSsidTool } from './createSsid.js';
@@ -660,6 +661,7 @@ import { registerGetWifiSubHealthTimelineTool } from './getWifiSubHealthTimeline
 import { registerGetWireguardSummaryTool } from './getWireguardSummary.js';
 import { registerGetWirelessIdsConfigTool } from './getWirelessIdsConfig.js';
 import { registerGetWirelessIpsConfigTool } from './getWirelessIpsConfig.js';
+import { registerGetWlanGroupTool } from './getWlanGroup.js';
 import { registerGetWlanGroupListTool } from './getWlanGroupList.js';
 import { registerGetWlanOptimizationDashboardTool } from './getWlanOptimizationDashboard.js';
 import { registerGetWlanOptimizationDashboardHistoryTool } from './getWlanOptimizationDashboardHistory.js';
@@ -764,6 +766,7 @@ import { registerListServiceTypeTool } from './listServiceType.js';
 import { registerListSiteAlertsTool } from './listSiteAlerts.js';
 import { registerListSiteAuditLogsTool } from './listSiteAuditLogs.js';
 import { registerListSiteEventsTool } from './listSiteEvents.js';
+import { registerListSiteSsidsTool } from './listSiteSsids.js';
 import { registerListSitesTool } from './listSites.js';
 import { registerListSitesApsPortsTool } from './listSitesApsPorts.js';
 import { registerListSitesAvailableForTemplateTool } from './listSitesAvailableForTemplate.js';
@@ -851,6 +854,7 @@ import { registerListWifiCallingProfilesTool } from './listWifiCallingProfiles.j
 import { registerListWifiHealthTopClientsTool } from './listWifiHealthTopClients.js';
 import { registerListWireguardTool } from './listWireguard.js';
 import { registerListWireguardPeersTool } from './listWireguardPeers.js';
+import { registerListWlanGroupsPagedTool } from './listWlanGroupsPaged.js';
 import { registerLocateDeviceTool } from './locateDevice.js';
 import { registerMoveApsToSiteTool } from './moveApsToSite.js';
 import { registerRebootDeviceTool } from './rebootDevice.js';
@@ -2091,6 +2095,10 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerDeleteWlanGroupTool, category: 'wireless-ssid', permission: 'write' },
     { fn: registerCreateSsidTool, category: 'wireless-ssid', permission: 'write' },
     { fn: registerDeleteSsidTool, category: 'wireless-ssid', permission: 'write' },
+    { fn: registerListSiteSsidsTool, category: 'wireless-ssid', permission: 'read' },
+    { fn: registerListWlanGroupsPagedTool, category: 'wireless-ssid', permission: 'read' },
+    { fn: registerGetWlanGroupTool, category: 'wireless-ssid', permission: 'read' },
+    { fn: registerCreateSiteSsidTool, category: 'wireless-ssid', permission: 'write' },
     { fn: registerCreateLanNetworkTool, category: 'network-lan', permission: 'write' },
     { fn: registerUpdateLanNetworkTool, category: 'network-lan', permission: 'write' },
     { fn: registerDeleteLanNetworkTool, category: 'network-lan', permission: 'write' },

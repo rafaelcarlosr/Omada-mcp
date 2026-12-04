@@ -155,7 +155,7 @@ import {
 import { scopeTemplatePath } from './templateScope.js';
 import { type captureDeviceTypeSchema, type ReportTabRecord, TopologyOperations, type topologyRootNodeSchema } from './topology.js';
 import { VpnOperations } from './vpn.js';
-import { type SsidSection, WirelessOperations } from './wireless.js';
+import { type SsidSection, type siteSsidPayloadSchema, WirelessOperations, type wlanGroupQuerySchema } from './wireless.js';
 
 export type { LogQueryOptions, SiteThreatListOptions };
 
@@ -4543,6 +4543,32 @@ export class OmadaClient {
 
     public async getApGroupCount(siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.wirelessOps.getApGroupCount(siteId, h);
+    }
+    public async listSiteSsids(siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.wirelessOps.listSiteSsids(siteId, h);
+    }
+    public async listSiteSsidsPage(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.wirelessOps.listSiteSsidsPage(page, pageSize, siteId, h);
+    }
+    public async createSiteSsid(payload: z.input<typeof siteSsidPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.wirelessOps.createSiteSsid(payload, siteId, h);
+    }
+    public async deleteSiteSsid(ssidId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.wirelessOps.deleteSiteSsid(ssidId, siteId, h);
+    }
+    public async updateSiteSsidBasicConfig(
+        ssidId: string,
+        payload: Parameters<WirelessOperations['updateSiteSsidBasicConfig']>[1],
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.wirelessOps.updateSiteSsidBasicConfig(ssidId, payload, siteId, h);
+    }
+    public async listWlanGroupsPage(query: z.input<typeof wlanGroupQuerySchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.wirelessOps.listWlanGroupsPage(query, siteId, h);
+    }
+    public async getWlanGroup(wlanId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.wirelessOps.getWlanGroup(wlanId, siteId, h);
     }
 
     public async createApGroup(payload: z.input<typeof schemas.createApGroupOpenApiVOSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {

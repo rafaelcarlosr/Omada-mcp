@@ -6,7 +6,12 @@ import { registerUpdateSsidTool } from '../../src/tools/updateSsid.js';
 describe('tools/updateSsid', () => {
     let handler: (args: unknown, extra: object) => Promise<{ content: { text: string }[] }>;
     let state: Record<string, unknown>;
-    let client: { getSsidDetail: ReturnType<typeof vi.fn>; updateSsidBasicConfig: ReturnType<typeof vi.fn> };
+    let client: {
+        getSsidDetail: ReturnType<typeof vi.fn>;
+        updateSsidBasicConfig: ReturnType<typeof vi.fn>;
+        getSsidConfig: ReturnType<typeof vi.fn>;
+        updateSiteSsidBasicConfig: ReturnType<typeof vi.fn>;
+    };
 
     beforeEach(() => {
         state = {
@@ -29,6 +34,8 @@ describe('tools/updateSsid', () => {
                 state = { ...state, ...payload };
                 return Promise.resolve(undefined);
             }),
+            getSsidConfig: vi.fn(),
+            updateSiteSsidBasicConfig: vi.fn(),
         };
         const server = {
             registerTool: vi.fn((_name, _schema, callback) => {
@@ -156,6 +163,31 @@ describe('tools/updateSsid', () => {
         };
         await expect(call({ name: 'After' })).rejects.toThrow('missing or masked');
         expect(client.updateSsidBasicConfig).not.toHaveBeenCalled();
+    });
+
+    it('reads and writes by site when wlanId is left out', async () => {
+        const bySite = {
+            getSsidDetail: vi.fn(),
+            updateSsidBasicConfig: vi.fn(),
+            getSsidConfig: vi.fn(() => Promise.resolve(state)),
+            updateSiteSsidBasicConfig: vi.fn((_ssid: string, payload: Record<string, unknown>) => {
+                state = { ...state, ...payload };
+                return Promise.resolve(undefined);
+            }),
+        };
+        let siteHandler: typeof handler | undefined;
+        registerUpdateSsidTool({ registerTool: vi.fn((_name, _schema, callback) => (siteHandler = callback)) } as unknown as McpServer, bySite);
+        const output = await (siteHandler as typeof handler)({ ssidId: 'ssid-1', siteId: 'site-1', changes: { name: 'After' }, dryRun: false }, {});
+        expect(JSON.parse(output.content[0].text).result).toMatchObject({ verification: { status: 'verified' } });
+        expect(bySite.updateSiteSsidBasicConfig).toHaveBeenCalledExactlyOnceWith(
+            'ssid-1',
+            expect.objectContaining({ name: 'After' }),
+            'site-1',
+            undefined
+        );
+        expect(bySite.getSsidConfig).toHaveBeenCalledWith('ssid-1', 'site-1', undefined);
+        expect(bySite.getSsidDetail).not.toHaveBeenCalled();
+        expect(bySite.updateSsidBasicConfig).not.toHaveBeenCalled();
     });
 
     it('reports ignored writes as mismatch', async () => {

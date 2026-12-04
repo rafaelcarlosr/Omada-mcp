@@ -149,7 +149,7 @@ HTTP is not part of the supported container baseline. It only starts when both o
 | `diagnoseLogs` | Reads recent event, alert and audit pages plus log settings; distinguishes unavailable data from empty results and reports incomplete history. |
 | `diagnoseCameraConnectivity` | Resolves a camera client and reads its detail/session evidence; reports missing data and network drilldowns without claiming to diagnose Frigate inference. |
 | `setApRadio` | Previews or updates one supported AP band with advertised channel/width validation, preserved sibling settings and bounded readback verification. |
-| `updateSsid` | Previews or updates SSID name, broadcast visibility, guest status or sharing policy while preserving required security fields. Broadcast visibility is not SSID enable/disable. |
+| `updateSsid` | Previews or updates SSID name, broadcast visibility, guest status or sharing policy while preserving required security fields, by WLAN group or, without `wlanId`, by site. Broadcast visibility is not SSID enable/disable. |
 | `setSwitchPorts` | Previews or updates name, status, PoE, profile or override for 1–32 explicit ports. Checks existence, guards known LAG disruption and reports per-port verification/partial completion. 6.3 cannot bind the built-in Disable profile; use the status operation. |
 | `searchOperations` | Searches only enabled operations by name, description or category. |
 | `describeOperation` | Returns an enabled operation's exact argument schema and permission. |
@@ -261,7 +261,8 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `deleteApGroup` | Delete an AP group; the default group is refused. | `wireless-ssid:rw` |
 | `setSsidApGroups` | Set the AP groups an SSID is broadcast on (replaces the list). | `wireless-ssid:rw` |
 | `setSsidConfig` | Change one SSID section by ID: band steering, Option 82, enable, Hotspot 2.0, load balance, MAC filter, multicast, rate control, rate limits, Wi-Fi Calling, WLAN schedule. | `wireless-ssid:rw` |
-| `deleteSsid` | Delete an SSID. Clients connected to it are disconnected. | `wireless-ssid:rw` |
+| `deleteSsid` | Delete an SSID by WLAN group or, without `wlanId`, by site. Clients connected to it are disconnected. | `wireless-ssid:rw` |
+| `createSiteSsid` | Create an SSID for the site (v2) on every AP group or on chosen AP groups, without picking a WLAN group. | `wireless-ssid:rw` |
 | `createLanNetwork` | Create a LAN network / VLAN (gateway interface with subnet and DHCP, or a switch-only VLAN) for segmentation. Gateways and switches re-provision. | `network-lan:rw` |
 | `updateLanNetwork` | Replace an existing LAN network (subnet, DHCP, VLAN, interfaces). Clients on the network can lose connectivity while devices re-provision. | `network-lan:rw` |
 | `deleteLanNetwork` | Delete a LAN network. The primary network is refused; clients on the network lose connectivity. | `network-lan:rw` |
@@ -962,6 +963,9 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `listBlockedCountries` | Lists blocked country codes. |
 | `getSsidConfig` | Gets the complete configuration of one SSID by ID, secrets redacted. |
 | `listDuplicateSsidNames` | Lists SSID names used more than once in the site. |
+| `listSiteSsids` | Lists the SSIDs of a site one page at a time (v2), without going through WLAN groups. |
+| `listWlanGroupsPaged` | Lists WLAN groups one page at a time with a name search, plus the site limits on SSIDs per band. |
+| `getWlanGroup` | Gets one WLAN group by ID. |
 | `listSsidApGroups` | Lists the AP groups an SSID is broadcast on. |
 | `listApGroups` | Lists AP groups with AP count, SSIDs and remaining capacity. |
 | `getApGroup` | Gets one AP group. |

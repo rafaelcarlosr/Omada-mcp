@@ -6,12 +6,17 @@ import { siteInputSchema, wrapMutationToolHandler } from '../server/common.js';
 import { dryRunSchema, mutationSummary, runDelete } from './resourceMutationShared.js';
 
 const inputSchema = siteInputSchema.extend({
-    wlanId: z.string().trim().min(1).describe('WLAN group ID (wlanId) containing the SSID.'),
-    ssidId: z.string().trim().min(1).describe('SSID ID from getSsidList.'),
+    wlanId: z
+        .string()
+        .trim()
+        .min(1)
+        .optional()
+        .describe('WLAN group ID (wlanId) containing the SSID. Leave out to find and delete the SSID by site (listSiteSsids).'),
+    ssidId: z.string().trim().min(1).describe('SSID ID from getSsidList or listSiteSsids.'),
     dryRun: dryRunSchema,
 });
 
-type Client = Pick<OmadaClient, 'deleteSsid' | 'getSsidList'>;
+type Client = Pick<OmadaClient, 'deleteSsid' | 'getSsidList' | 'deleteSiteSsid' | 'listSiteSsids'>;
 
 export function registerDeleteSsidTool(server: McpServer, client: Client): void {
     server.registerTool(
@@ -29,13 +34,14 @@ export function registerDeleteSsidTool(server: McpServer, client: Client): void 
                 await runDelete({
                     spec: {
                         label: 'SSID',
-                        list: () => client.getSsidList(wlanId, siteId, customHeaders),
+                        list: () => (wlanId ? client.getSsidList(wlanId, siteId, customHeaders) : client.listSiteSsids(siteId, customHeaders)),
                         idKeys: ['ssidId', 'id'],
                         writeOnly: ['pskSetting', 'entSetting', 'ppskSetting'],
                     },
                     id: ssidId,
                     dryRun,
-                    write: () => client.deleteSsid(wlanId, ssidId, siteId, customHeaders),
+                    write: () =>
+                        wlanId ? client.deleteSsid(wlanId, ssidId, siteId, customHeaders) : client.deleteSiteSsid(ssidId, siteId, customHeaders),
                     warnings: ['Clients connected to this SSID are disconnected.'],
                 })
         )
