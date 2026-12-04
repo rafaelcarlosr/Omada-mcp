@@ -743,12 +743,22 @@ Site listing, client monitoring, and client-level operational controls (rate lim
 Device inventory, per-device detail (switches, gateways, APs), firmware, cable tests, and device configuration.
 
 <details>
-<summary>Read tools (141)</summary>
+<summary>Read tools (151)</summary>
 
 | Tool | Description |
 |---|---|
 | `listDevices` | Lists provisioned devices for a given site. |
 | `getDeviceStatistics` | Get 5-minute, hourly or daily statistics samples of an AP, gateway, switch or OLT. Requires `deviceMac`, `deviceType`, `granularity`, `start`, `end`, `attrs`. |
+| `getDeviceTimeline` | Get the online intervals of one device between `start` and `end` (epoch seconds). Requires `deviceMac`. |
+| `checkDeviceMacType` | Check whether a MAC is a device in the site and its type. Requires `deviceMac`. |
+| `getDeviceAdoptResult` | Get the result of the last adoption of a device. Requires `deviceMac`. |
+| `getDeviceOnlineUpgradeResult` | Get the result of the last online firmware upgrade of a device. Requires `deviceMac`. |
+| `getDeviceRememberConfig` | Get a device's remember setting (0 off, 1 on, 2 follow site). Requires `deviceMac`. |
+| `getDeviceUplinkInfo` | Get the upstream device, port, speed and duplex of chosen devices. Requires `deviceMacs`. |
+| `getDeviceIncidentCounts` | Get open incident counts of chosen devices in one site or controller-wide (`global`). Requires `deviceMacs`. |
+| `checkRadsecUnsupportedDevices` | Check whether the site has devices that cannot run RadSec. |
+| `listBridgeGroupDevices` | List devices already in a bridge group or still ungrouped, one page at a time. Requires `grouped`. |
+| `getFirmwareCheckTask` | Get the result of a latest-firmware check: which devices have newer firmware. Requires `taskId`. |
 | `getDevice` | [DEPRECATED] Use `listDevices` instead and filter results client-side. This tool filters the site device list in-process; there is no dedicated device-detail endpoint. |
 | `searchDevices` | Searches for devices globally across all sites the user has access to. |
 | `listDevicesStats` | Queries statistics for global adopted devices with pagination and filtering. |
@@ -892,10 +902,16 @@ Device inventory, per-device detail (switches, gateways, APs), firmware, cable t
 </details>
 
 <details>
-<summary>Write tools (25)</summary>
+<summary>Write tools (31)</summary>
 
 | Tool | Description |
 |---|---|
+| `createDeviceTag` | Create a device tag, verified by readback. Requires `name`. |
+| `renameDeviceTag` | Rename a device tag, verified by readback. Requires `tagId`, `name`. |
+| `deleteDeviceTag` | Delete a device tag; the preview lists the devices that lose it. Requires `tagId`. |
+| `setDeviceTags` | Replace the tag set of chosen devices, verified from the device list. Requires `deviceMacs`, `tagIds`. |
+| `setDeviceRememberConfig` | Set a device's remember setting (0, 1 or 2), verified by readback. Requires `deviceMac`, `remember`. |
+| `startFirmwareCheck` | Ask the cloud for the latest firmware of every device in the site (nothing is upgraded); returns a task ID. |
 | `setApPowerSaving` | Updates AP power saving configuration with support checks and dry-run preview. Requires `apMac`. |
 | `setApSsidOverrides` | Override SSIDs on one AP only (disable, rename, password, VLAN), verified against the effective SSID state. Requires `apMac`. |
 | `setApVlanSettings` | Change the management and VoIP VLAN of one AP, verified by readback. Requires `apMac`. |

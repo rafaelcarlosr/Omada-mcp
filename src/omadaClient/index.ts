@@ -57,6 +57,13 @@ import {
 } from './controllerSettings.js';
 import { DashboardOperations, type secondsRangeSchema as dashboardRangeSchema } from './dashboard.js';
 import { DeviceOperations } from './device.js';
+import {
+    type bridgeDeviceQuerySchema,
+    DeviceExtrasOperations,
+    type deviceRememberSchema,
+    type setDeviceTagsPayloadSchema,
+    type timelineWindowSchema,
+} from './deviceExtras.js';
 import { DeviceStatsOperations, type deviceStatQuerySchema, type statDeviceTypeSchema } from './deviceStats.js';
 import {
     type aclOrderTypeSchema,
@@ -195,6 +202,7 @@ export class OmadaClient {
     private readonly switchSecurityOps: SwitchSecurityOperations;
     private readonly switchRoutingOps: SwitchRoutingOperations;
     private readonly deviceStatsOps: DeviceStatsOperations;
+    private readonly deviceExtrasOps: DeviceExtrasOperations;
     private readonly profileOps: ProfileOperations;
     private readonly siteServiceOps: SiteServiceOperations;
     private readonly wirelessOps: WirelessOperations;
@@ -267,6 +275,7 @@ export class OmadaClient {
         this.switchSecurityOps = new SwitchSecurityOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.switchRoutingOps = new SwitchRoutingOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.deviceStatsOps = new DeviceStatsOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.deviceExtrasOps = new DeviceExtrasOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.profileOps = new ProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.siteServiceOps = new SiteServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.wirelessOps = new WirelessOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -5566,5 +5575,71 @@ export class OmadaClient {
 
     public async syncSitesWithTemplate(siteTemplateId: string, siteIds: string[], h?: CustomHeaders): Promise<unknown> {
         return await this.siteTemplateOps.syncSitesWithTemplate(siteTemplateId, siteIds, h);
+    }
+
+    // ---- Device tags, timeline and checks (DeviceExtrasOperations) ----
+    public async createDeviceTag(name: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.createDeviceTag(name, siteId, h);
+    }
+    public async renameDeviceTag(tagId: string, name: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.renameDeviceTag(tagId, name, siteId, h);
+    }
+    public async deleteDeviceTag(tagId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.deleteDeviceTag(tagId, siteId, h);
+    }
+    public async setDeviceTags(payload: z.input<typeof setDeviceTagsPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.setDeviceTags(payload, siteId, h);
+    }
+    public async getDeviceTimeline(
+        deviceMac: string,
+        window: z.input<typeof timelineWindowSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.deviceExtrasOps.getDeviceTimeline(deviceMac, window, siteId, h);
+    }
+    public async checkDeviceMacType(deviceMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.checkDeviceMacType(deviceMac, siteId, h);
+    }
+    public async getDeviceAdoptResult(deviceMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.getDeviceAdoptResult(deviceMac, siteId, h);
+    }
+    public async getDeviceOnlineUpgradeResult(deviceMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.getDeviceOnlineUpgradeResult(deviceMac, siteId, h);
+    }
+    public async getDeviceRememberConfig(deviceMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.getDeviceRememberConfig(deviceMac, siteId, h);
+    }
+    public async setDeviceRememberConfig(
+        deviceMac: string,
+        remember: z.input<typeof deviceRememberSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.deviceExtrasOps.setDeviceRememberConfig(deviceMac, remember, siteId, h);
+    }
+    public async getDeviceUplinkInfo(deviceMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.getDeviceUplinkInfo(deviceMacs, siteId, h);
+    }
+    public async getSiteDeviceIncidentCounts(deviceMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.getSiteDeviceIncidentCounts(deviceMacs, siteId, h);
+    }
+    public async getGlobalDeviceIncidentCounts(deviceMacs: string[], h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceOps.getGlobalDeviceIncidentCounts(deviceMacs, h);
+    }
+    public async checkRadsecUnsupportedDevices(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.checkRadsecUnsupportedDevices(siteId, h);
+    }
+    public async listBridgeGroupedDevices(query: z.input<typeof bridgeDeviceQuerySchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.listBridgeGroupedDevices(query, siteId, h);
+    }
+    public async listBridgeUngroupedDevices(query: z.input<typeof bridgeDeviceQuerySchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.listBridgeUngroupedDevices(query, siteId, h);
+    }
+    public async startFirmwareCheck(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.startFirmwareCheck(siteId, h);
+    }
+    public async getFirmwareCheckTask(taskId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.deviceExtrasOps.getFirmwareCheckTask(taskId, siteId, h);
     }
 }

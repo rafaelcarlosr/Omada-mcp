@@ -1073,4 +1073,14 @@ export class DeviceOperations {
         const response = await this.request.get<OmadaApiResponse<unknown>>(this.buildPath('/port/layout'), undefined, customHeaders);
         return this.request.ensureSuccess(response);
     }
+
+    /** Incident counts of chosen devices across every site (a read, although the route is a POST). */
+    public async getGlobalDeviceIncidentCounts(deviceMacs: string[], customHeaders?: CustomHeaders): Promise<unknown> {
+        const deviceList = z
+            .array(z.string().regex(/^[0-9a-f]{2}([:-][0-9a-f]{2}){5}$/i, 'A valid MAC address is required.'))
+            .min(1, 'At least one device MAC is required.')
+            .parse(deviceMacs);
+        const response = await this.request.post<OmadaApiResponse<unknown>>(this.buildPath('/devices/incidents'), { deviceList }, customHeaders);
+        return this.request.ensureSuccess(response);
+    }
 }

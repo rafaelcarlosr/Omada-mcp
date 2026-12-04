@@ -19,6 +19,8 @@ import { registerCancelRfPlanningTool } from './cancelRfPlanning.js';
 import { registerCancelSwitchCableTestTool } from './cancelSwitchCableTest.js';
 import { registerChangeApBridgeRoleTool } from './changeApBridgeRole.js';
 import { registerCheckControllerUpdateTool } from './checkControllerUpdate.js';
+import { registerCheckDeviceMacTypeTool } from './checkDeviceMacType.js';
+import { registerCheckRadsecUnsupportedDevicesTool } from './checkRadsecUnsupportedDevices.js';
 import { registerCheckVpnUsageTool } from './checkVpnUsage.js';
 import { registerClearAclHitCountsTool } from './clearAclHitCounts.js';
 import { registerClearDnsCacheTool } from './clearDnsCache.js';
@@ -35,6 +37,7 @@ import { registerCreateAuthSurveyTool } from './createAuthSurvey.js';
 import { registerCreateCertProfileTool } from './createCertProfile.js';
 import { registerCreateDashboardTabTool } from './createDashboardTab.js';
 import { registerCreateDdnsEntryTool } from './createDdnsEntry.js';
+import { registerCreateDeviceTagTool } from './createDeviceTag.js';
 import { registerCreateDhcpReservationTool } from './createDhcpReservation.js';
 import { registerCreateDhcpSnoopingTool } from './createDhcpSnooping.js';
 import { registerCreateEapAclTool } from './createEapAcl.js';
@@ -110,6 +113,7 @@ import { registerDeleteClientToSiteVpnClientTool } from './deleteClientToSiteVpn
 import { registerDeleteClientToSiteVpnServerTool } from './deleteClientToSiteVpnServer.js';
 import { registerDeleteDashboardTabTool } from './deleteDashboardTab.js';
 import { registerDeleteDdnsEntryTool } from './deleteDdnsEntry.js';
+import { registerDeleteDeviceTagTool } from './deleteDeviceTag.js';
 import { registerDeleteDhcpReservationTool } from './deleteDhcpReservation.js';
 import { registerDeleteDhcpSnoopingTool } from './deleteDhcpSnooping.js';
 import { registerDeleteExpiredAuthedRecordsTool } from './deleteExpiredAuthedRecords.js';
@@ -321,8 +325,14 @@ import { registerGetDataRetentionTool } from './getDataRetention.js';
 import { registerGetDdnsGridTool } from './getDdnsGrid.js';
 import { registerGetDeviceTool } from './getDevice.js';
 import { registerGetDeviceAccessManagementTool } from './getDeviceAccessManagement.js';
+import { registerGetDeviceAdoptResultTool } from './getDeviceAdoptResult.js';
+import { registerGetDeviceIncidentCountsTool } from './getDeviceIncidentCounts.js';
+import { registerGetDeviceOnlineUpgradeResultTool } from './getDeviceOnlineUpgradeResult.js';
+import { registerGetDeviceRememberConfigTool } from './getDeviceRememberConfig.js';
 import { registerGetDeviceStatisticsTool } from './getDeviceStatistics.js';
 import { registerGetDeviceTagListTool } from './getDeviceTagList.js';
+import { registerGetDeviceTimelineTool } from './getDeviceTimeline.js';
+import { registerGetDeviceUplinkInfoTool } from './getDeviceUplinkInfo.js';
 import { registerGetDhcpReservationGridTool } from './getDhcpReservationGrid.js';
 import { registerGetDhcpSnoopingBindingsTool } from './getDhcpSnoopingBindings.js';
 import { registerGetDhcpSnoopingStatusTool } from './getDhcpSnoopingStatus.js';
@@ -338,6 +348,7 @@ import { registerGetEoGreTunnelConfigTool } from './getEoGreTunnelConfig.js';
 import { registerGetExperienceImprovementTool } from './getExperienceImprovement.js';
 import { registerGetFailedUpgradeFirmwareTool } from './getFailedUpgradeFirmware.js';
 import { registerGetFirewallSettingTool } from './getFirewallSetting.js';
+import { registerGetFirmwareCheckTaskTool } from './getFirmwareCheckTask.js';
 import { registerGetFirmwareInfoTool } from './getFirmwareInfo.js';
 import { registerGetFirmwareUpgradePlanTool } from './getFirmwareUpgradePlan.js';
 import { registerGetGatewayDetailTool } from './getGatewayDetail.js';
@@ -661,6 +672,7 @@ import { registerListArpDetectionsTool } from './listArpDetections.js';
 import { registerListAuthSurveysTool } from './listAuthSurveys.js';
 import { registerListBlockedAppsTool } from './listBlockedApps.js';
 import { registerListBlockedCountriesTool } from './listBlockedCountries.js';
+import { registerListBridgeGroupDevicesTool } from './listBridgeGroupDevices.js';
 import { registerListCaptureCapableDevicesTool } from './listCaptureCapableDevices.js';
 import { registerListCaptureInterfacesTool } from './listCaptureInterfaces.js';
 import { registerListCertProfilesTool } from './listCertProfiles.js';
@@ -824,6 +836,7 @@ import { registerRecoverSwitchPortPoeTool } from './recoverSwitchPortPoe.js';
 import { registerRefreshTopologyTool } from './refreshTopology.js';
 import { registerRemoveRfPlanningExcludedApsTool } from './removeRfPlanningExcludedAps.js';
 import { registerRenameDashboardTabTool } from './renameDashboardTab.js';
+import { registerRenameDeviceTagTool } from './renameDeviceTag.js';
 import { registerRenameSiteTemplateTool } from './renameSiteTemplate.js';
 import { registerReorderAclsTool } from './reorderAcls.js';
 import { registerReorderBandwidthControlRulesTool } from './reorderBandwidthControlRules.js';
@@ -886,6 +899,8 @@ import { registerSetDashboardTabCardsTool } from './setDashboardTabCards.js';
 import { registerSetDataRetentionTool } from './setDataRetention.js';
 import { registerSetDeviceAccessManagementTool } from './setDeviceAccessManagement.js';
 import { registerSetDeviceLedTool } from './setDeviceLed.js';
+import { registerSetDeviceRememberConfigTool } from './setDeviceRememberConfig.js';
+import { registerSetDeviceTagsTool } from './setDeviceTags.js';
 import { registerSetDhcpSnoopingStatusTool } from './setDhcpSnoopingStatus.js';
 import { registerSetDnsCacheSettingTool } from './setDnsCacheSetting.js';
 import { registerSetDnsProxyTool } from './setDnsProxy.js';
@@ -954,6 +969,7 @@ import { registerStartApSpectralScanTool } from './startApSpectralScan.js';
 import { registerStartApSpeedTestTool } from './startApSpeedTest.js';
 import { registerStartBatchInterferenceDetectionTool } from './startBatchInterferenceDetection.js';
 import { registerStartDeviceOnlineUpgradeTool } from './startDeviceOnlineUpgrade.js';
+import { registerStartFirmwareCheckTool } from './startFirmwareCheck.js';
 import { registerStartRfPlanningTool } from './startRfPlanning.js';
 import { registerStartRrmOptimizationTool } from './startRrmOptimization.js';
 import { registerStartSwitchCableTestTool } from './startSwitchCableTest.js';
@@ -1255,6 +1271,22 @@ const TOOL_REGISTRY: ToolEntry[] = [
     // --- Devices (general) ---
     { fn: registerListDevicesTool, category: 'devices-general', permission: 'read' },
     { fn: registerGetDeviceStatisticsTool, category: 'devices-general', permission: 'read' },
+    { fn: registerGetDeviceTimelineTool, category: 'devices-general', permission: 'read' },
+    { fn: registerCheckDeviceMacTypeTool, category: 'devices-general', permission: 'read' },
+    { fn: registerGetDeviceAdoptResultTool, category: 'devices-general', permission: 'read' },
+    { fn: registerGetDeviceOnlineUpgradeResultTool, category: 'devices-general', permission: 'read' },
+    { fn: registerGetDeviceRememberConfigTool, category: 'devices-general', permission: 'read' },
+    { fn: registerGetDeviceUplinkInfoTool, category: 'devices-general', permission: 'read' },
+    { fn: registerGetDeviceIncidentCountsTool, category: 'devices-general', permission: 'read' },
+    { fn: registerCheckRadsecUnsupportedDevicesTool, category: 'devices-general', permission: 'read' },
+    { fn: registerListBridgeGroupDevicesTool, category: 'devices-general', permission: 'read' },
+    { fn: registerGetFirmwareCheckTaskTool, category: 'devices-general', permission: 'read' },
+    { fn: registerCreateDeviceTagTool, category: 'devices-general', permission: 'write' },
+    { fn: registerRenameDeviceTagTool, category: 'devices-general', permission: 'write' },
+    { fn: registerDeleteDeviceTagTool, category: 'devices-general', permission: 'write' },
+    { fn: registerSetDeviceTagsTool, category: 'devices-general', permission: 'write' },
+    { fn: registerSetDeviceRememberConfigTool, category: 'devices-general', permission: 'write' },
+    { fn: registerStartFirmwareCheckTool, category: 'devices-general', permission: 'write' },
     { fn: registerGetDeviceTool, category: 'devices-general', permission: 'read' },
     { fn: registerListPendingDevicesTool, category: 'devices-general', permission: 'read' },
     { fn: registerSearchDevicesTool, category: 'devices-general', permission: 'read' },

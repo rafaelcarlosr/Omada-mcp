@@ -14,6 +14,7 @@ describe('omadaClient/device', () => {
         mockRequest = {
             fetchPaginated: vi.fn(),
             get: vi.fn(),
+            post: vi.fn(),
             patch: vi.fn(),
             put: vi.fn(),
             ensureSuccess: vi.fn((response) => response.result),
@@ -147,6 +148,15 @@ describe('omadaClient/device', () => {
             (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: 0, result: { oswPortLayoutMap: {} } });
             await expect(deviceOps.getSwitchPortLayouts()).resolves.toEqual({ oswPortLayoutMap: {} });
             expect(mockRequest.get).toHaveBeenCalledWith('/api/port/layout', undefined, undefined);
+        });
+    });
+
+    describe('getGlobalDeviceIncidentCounts', () => {
+        it('posts the controller-wide incident count route', async () => {
+            (mockRequest.post as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: 0, result: { incidents: [] } });
+            await expect(deviceOps.getGlobalDeviceIncidentCounts(['AA-BB-CC-DD-EE-01'])).resolves.toEqual({ incidents: [] });
+            expect(mockRequest.post).toHaveBeenCalledWith('/api/devices/incidents', { deviceList: ['AA-BB-CC-DD-EE-01'] }, undefined);
+            await expect(deviceOps.getGlobalDeviceIncidentCounts([])).rejects.toThrow('At least one');
         });
     });
 
