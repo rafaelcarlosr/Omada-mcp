@@ -561,6 +561,10 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `setSpeedTestSetting` | Schedule automatic gateway speed tests or turn them off. | `profiles:rw` |
 | `setPortalLogoutSetting` | Change the domain of the captive portal logout URL. | `profiles:rw` |
 | `setIntelliRecoverSetting` | Turn automatic intelli-recover (PoE cycling of unreachable devices) on or off and set its intervals. | `profiles:rw` |
+| `addIntelliRecoverDevices` | Add eligible devices to Intelli Recover monitoring (PoE power-cycle when unreachable), verified by readback. | `profiles:rw` |
+| `removeIntelliRecoverDevices` | Remove devices from Intelli Recover monitoring. | `profiles:rw` |
+| `addIntelliRecoverClients` | Add eligible clients to Intelli Recover monitoring, verified by readback. | `profiles:rw` |
+| `removeIntelliRecoverClients` | Remove clients from Intelli Recover monitoring. | `profiles:rw` |
 
 #### WLAN optimization and radio settings
 
@@ -1404,7 +1408,7 @@ Site-to-site and client-to-site VPN configuration, tunnel details, and user mana
 RADIUS, PPSK, service, QoS, schedule, group policy, VLAN, user role, portal, APN, Wi-Fi calling, OUI and Bonjour profiles.
 
 <details>
-<summary>Read tools (24)</summary>
+<summary>Read tools (26)</summary>
 
 | Tool | Description |
 |---|---|
@@ -1444,6 +1448,8 @@ RADIUS, PPSK, service, QoS, schedule, group policy, VLAN, user role, portal, APN
 | `listPortalsWithLogout` | List captive portals with logout enabled. |
 | `getIotRadioSetting` | Get the AP Bluetooth (IoT) radio setting. The passcode is masked. |
 | `getIntelliRecoverSetting` | Get the automatic intelli-recover setting. |
+| `listIntelliRecoverDevices` | List devices Intelli Recover monitors, or with `eligible` the ones that can be monitored (paginated). |
+| `listIntelliRecoverClients` | List clients Intelli Recover monitors, or with `eligible` the ones that can be monitored (paginated). |
 
 </details>
 

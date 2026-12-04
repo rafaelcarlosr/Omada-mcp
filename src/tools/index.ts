@@ -3,6 +3,8 @@ import type { ToolCategory, ToolPermission } from '../config.js';
 import type { OmadaClient } from '../omadaClient/index.js';
 import { type CatalogOptions, type CatalogTool, registerCatalog } from '../server/catalog.js';
 import { logger } from '../utils/logger.js';
+import { registerAddIntelliRecoverClientsTool } from './addIntelliRecoverClients.js';
+import { registerAddIntelliRecoverDevicesTool } from './addIntelliRecoverDevices.js';
 import { registerAddPpskEntriesTool } from './addPpskEntries.js';
 import { registerAddRfPlanningExcludedApsTool } from './addRfPlanningExcludedAps.js';
 import { registerAdoptDeviceTool } from './adoptDevice.js';
@@ -735,6 +737,8 @@ import { registerListHotspotOperatorsTool } from './listHotspotOperators.js';
 import { registerListHotspotRateLimitProfilesTool } from './listHotspotRateLimitProfiles.js';
 import { registerListInfluencingClientsTool } from './listInfluencingClients.js';
 import { registerListInfluencingDevicesTool } from './listInfluencingDevices.js';
+import { registerListIntelliRecoverClientsTool } from './listIntelliRecoverClients.js';
+import { registerListIntelliRecoverDevicesTool } from './listIntelliRecoverDevices.js';
 import { registerListInterferenceDetectionApsTool } from './listInterferenceDetectionAps.js';
 import { registerListInterferenceDetectionHistoryTool } from './listInterferenceDetectionHistory.js';
 import { registerListInterferenceDetectionHistoryApsTool } from './listInterferenceDetectionHistoryAps.js';
@@ -873,6 +877,8 @@ import { registerRebootDeviceTool } from './rebootDevice.js';
 import { registerReconnectClientTool } from './reconnectClient.js';
 import { registerRecoverSwitchPortPoeTool } from './recoverSwitchPortPoe.js';
 import { registerRefreshTopologyTool } from './refreshTopology.js';
+import { registerRemoveIntelliRecoverClientsTool } from './removeIntelliRecoverClients.js';
+import { registerRemoveIntelliRecoverDevicesTool } from './removeIntelliRecoverDevices.js';
 import { registerRemoveRfPlanningExcludedApsTool } from './removeRfPlanningExcludedAps.js';
 import { registerRenameDashboardTabTool } from './renameDashboardTab.js';
 import { registerRenameDeviceTagTool } from './renameDeviceTag.js';
@@ -1895,6 +1901,12 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerSetSpeedTestSettingTool, category: 'profiles', permission: 'write' },
     { fn: registerSetPortalLogoutSettingTool, category: 'profiles', permission: 'write' },
     { fn: registerSetIntelliRecoverSettingTool, category: 'profiles', permission: 'write' },
+    { fn: registerListIntelliRecoverDevicesTool, category: 'profiles', permission: 'read' },
+    { fn: registerListIntelliRecoverClientsTool, category: 'profiles', permission: 'read' },
+    { fn: registerAddIntelliRecoverDevicesTool, category: 'profiles', permission: 'write' },
+    { fn: registerRemoveIntelliRecoverDevicesTool, category: 'profiles', permission: 'write' },
+    { fn: registerAddIntelliRecoverClientsTool, category: 'profiles', permission: 'write' },
+    { fn: registerRemoveIntelliRecoverClientsTool, category: 'profiles', permission: 'write' },
     { fn: registerSetSiteMailServerTool, category: 'profiles', permission: 'write' },
     { fn: registerCreateRateLimitProfileTool, category: 'profiles', permission: 'write' },
     { fn: registerUpdateRateLimitProfileTool, category: 'profiles', permission: 'write' },

@@ -76,6 +76,7 @@ import {
 import { GlobalSecurityOperations } from './globalSecurity.js';
 import { type authSurveyPayloadSchema, HotspotAdminOperations, type secondsRangeSchema, type VoucherGroupQuery } from './hotspotAdmin.js';
 import { InsightOperations, type SiteThreatListOptions } from './insight.js';
+import { IntelliRecoverOperations, type monitorDeviceSchema } from './intelliRecover.js';
 import { type batchInterferenceDetectionSchema, InterferenceOperations, type interferenceChecksSchema } from './interference.js';
 import { type isolationFilterSchema, LanNetworkViewOperations, type lanPageQuerySchema } from './lanNetworkViews.js';
 import { LanServiceOperations, type lanMulticastPayloadSchema } from './lanServices.js';
@@ -215,6 +216,7 @@ export class OmadaClient {
     private readonly authProfileOps: AuthProfileOperations;
     private readonly portalOps: PortalOperations;
     private readonly siteStatusOps: SiteStatusOperations;
+    private readonly intelliRecoverOps: IntelliRecoverOperations;
     private readonly topologyOps: TopologyOperations;
     private readonly serviceSettingOps: ServiceSettingOperations;
     private readonly lanServiceOps: LanServiceOperations;
@@ -291,6 +293,7 @@ export class OmadaClient {
         this.authProfileOps = new AuthProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.portalOps = new PortalOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.siteStatusOps = new SiteStatusOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.intelliRecoverOps = new IntelliRecoverOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.topologyOps = new TopologyOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.serviceSettingOps = new ServiceSettingOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.lanServiceOps = new LanServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -4285,6 +4288,38 @@ export class OmadaClient {
     }
     public async deleteRebootSchedule(scheduleId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.portalOps.deleteRebootSchedule(scheduleId, siteId, h);
+    }
+
+    // ---- Intelli Recover monitoring (IntelliRecoverOperations) ----
+    public async listMonitoredDevices(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.listMonitoredDevices(page, pageSize, siteId, h);
+    }
+    public async listEligibleMonitorDevices(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.listEligibleMonitorDevices(page, pageSize, siteId, h);
+    }
+    public async listMonitoredClients(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.listMonitoredClients(page, pageSize, siteId, h);
+    }
+    public async listEligibleMonitorClients(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.listEligibleMonitorClients(page, pageSize, siteId, h);
+    }
+    public async verifyMonitorDevice(device: z.input<typeof monitorDeviceSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.verifyMonitorDevice(device, siteId, h);
+    }
+    public async verifyMonitorClient(clientMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.verifyMonitorClient(clientMac, siteId, h);
+    }
+    public async addMonitorDevices(devices: z.input<typeof monitorDeviceSchema>[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.addMonitorDevices(devices, siteId, h);
+    }
+    public async addMonitorClients(clientMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.addMonitorClients(clientMacs, siteId, h);
+    }
+    public async deleteMonitorDevices(deviceMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.deleteMonitorDevices(deviceMacs, siteId, h);
+    }
+    public async deleteMonitorClients(clientMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.deleteMonitorClients(clientMacs, siteId, h);
     }
 
     // ---- Site state reads (SiteStatusOperations) ----
