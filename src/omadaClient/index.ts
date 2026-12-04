@@ -67,6 +67,7 @@ import {
     type timelineWindowSchema,
 } from './deviceExtras.js';
 import { DeviceStatsOperations, type deviceStatQuerySchema, type statDeviceTypeSchema } from './deviceStats.js';
+import { DhcpReservationFileOperations, type dhcpExportFilterSchema, type ipMacBindingCheckSchema } from './dhcpReservationFiles.js';
 import {
     type aclOrderTypeSchema,
     FirewallMaintenanceOperations,
@@ -217,6 +218,7 @@ export class OmadaClient {
     private readonly portalOps: PortalOperations;
     private readonly siteStatusOps: SiteStatusOperations;
     private readonly intelliRecoverOps: IntelliRecoverOperations;
+    private readonly dhcpFileOps: DhcpReservationFileOperations;
     private readonly topologyOps: TopologyOperations;
     private readonly serviceSettingOps: ServiceSettingOperations;
     private readonly lanServiceOps: LanServiceOperations;
@@ -294,6 +296,7 @@ export class OmadaClient {
         this.portalOps = new PortalOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.siteStatusOps = new SiteStatusOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.intelliRecoverOps = new IntelliRecoverOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.dhcpFileOps = new DhcpReservationFileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.topologyOps = new TopologyOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.serviceSettingOps = new ServiceSettingOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.lanServiceOps = new LanServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -4288,6 +4291,28 @@ export class OmadaClient {
     }
     public async deleteRebootSchedule(scheduleId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.portalOps.deleteRebootSchedule(scheduleId, siteId, h);
+    }
+
+    // ---- DHCP reservation files (DhcpReservationFileOperations) ----
+    public async exportDhcpReservations(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.dhcpFileOps.exportDhcpReservations(siteId, h);
+    }
+    public async exportSelectedDhcpReservations(
+        filter: z.input<typeof dhcpExportFilterSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.dhcpFileOps.exportSelectedDhcpReservations(filter, siteId, h);
+    }
+    public async exportDhcpReservationToIpMacBinding(mac: string, interfaceId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.dhcpFileOps.exportDhcpReservationToIpMacBinding(mac, interfaceId, siteId, h);
+    }
+    public async checkIpMacBindingDhcpReservation(
+        binding: z.input<typeof ipMacBindingCheckSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.dhcpFileOps.checkIpMacBindingDhcpReservation(binding, siteId, h);
     }
 
     // ---- Intelli Recover monitoring (IntelliRecoverOperations) ----

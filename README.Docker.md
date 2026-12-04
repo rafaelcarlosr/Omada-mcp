@@ -494,6 +494,7 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `updatePoeSchedule` | Replace a PoE schedule (status, time range, ports). Rejects ports that do not supply PoE before sending. | `schedules:rw` |
 | `deletePoeSchedule` | Delete a PoE schedule; its ports return to always-on PoE. | `schedules:rw` |
 | `createIpMacBinding` | Create a gateway IP-MAC (ARP) binding on a LAN network or WAN port. | `network-lan:rw` |
+| `exportDhcpReservationToIpMacBinding` | Create an IP-MAC binding from a DHCP reservation, verified by readback; refused when the MAC already has one. | `network-lan:rw` |
 | `updateIpMacBinding` | Replace an IP-MAC binding; fields left out, such as the description, are cleared. | `network-lan:rw` |
 | `deleteIpMacBinding` | Delete an IP-MAC binding. | `network-lan:rw` |
 | `createIotServer` | Create an IoT transport stream that APs send Bluetooth reports to. | `profiles:rw` |
@@ -1018,6 +1019,8 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `updateDhcpReservation` | Updates a DHCP reservation after validating the target LAN and optional IP address. |
 | `deleteDhcpReservation` | Deletes a DHCP reservation by MAC address with a dry-run preview option. |
 | `getGridIpMacBinding` | Gets IP-MAC binding entries (paginated). |
+| `exportDhcpReservations` | Exports DHCP reservations as CSV, all of them or filtered by MAC, network or search. |
+| `checkIpMacBindingDhcpReservation` | Checks whether an IP-MAC binding conflicts with a DHCP reservation. Changes nothing. |
 | `getIpMacBindingGeneralSetting` | Gets IP-MAC binding global toggle setting.                               |
 | `getBandwidthControl` | Gets global bandwidth control configuration. |
 | `getGridBandwidthCtrlRule` | Gets bandwidth control rules (paginated). |

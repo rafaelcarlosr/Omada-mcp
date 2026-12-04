@@ -22,6 +22,7 @@ import { registerCancelSwitchCableTestTool } from './cancelSwitchCableTest.js';
 import { registerChangeApBridgeRoleTool } from './changeApBridgeRole.js';
 import { registerCheckControllerUpdateTool } from './checkControllerUpdate.js';
 import { registerCheckDeviceMacTypeTool } from './checkDeviceMacType.js';
+import { registerCheckIpMacBindingDhcpReservationTool } from './checkIpMacBindingDhcpReservation.js';
 import { registerCheckRadsecUnsupportedDevicesTool } from './checkRadsecUnsupportedDevices.js';
 import { registerCheckVpnUsageTool } from './checkVpnUsage.js';
 import { registerClearAclHitCountsTool } from './clearAclHitCounts.js';
@@ -203,6 +204,8 @@ import { registerDiagnoseLogsTool } from './diagnoseLogs.js';
 import { registerDisableClientRateLimitTool } from './disableClientRateLimit.js';
 import { registerDisconnectHotspotAuthRecordTool } from './disconnectHotspotAuthRecord.js';
 import { registerExportApInterferenceDetectionTool } from './exportApInterferenceDetection.js';
+import { registerExportDhcpReservationsTool } from './exportDhcpReservations.js';
+import { registerExportDhcpReservationToIpMacBindingTool } from './exportDhcpReservationToIpMacBinding.js';
 import { registerExportInterferenceDetectionHistoryTool } from './exportInterferenceDetectionHistory.js';
 import { registerExportRfPlanningHistoryTool } from './exportRfPlanningHistory.js';
 import { registerExtendAuthedRecordTool } from './extendAuthedRecord.js';
@@ -1881,6 +1884,9 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerUpdatePoeScheduleTool, category: 'schedules', permission: 'write' },
     { fn: registerDeletePoeScheduleTool, category: 'schedules', permission: 'write' },
     { fn: registerCreateIpMacBindingTool, category: 'network-lan', permission: 'write' },
+    { fn: registerExportDhcpReservationsTool, category: 'network-lan', permission: 'read' },
+    { fn: registerCheckIpMacBindingDhcpReservationTool, category: 'network-lan', permission: 'read' },
+    { fn: registerExportDhcpReservationToIpMacBindingTool, category: 'network-lan', permission: 'write' },
     { fn: registerUpdateIpMacBindingTool, category: 'network-lan', permission: 'write' },
     { fn: registerDeleteIpMacBindingTool, category: 'network-lan', permission: 'write' },
     { fn: registerCreateIotServerTool, category: 'profiles', permission: 'write' },
