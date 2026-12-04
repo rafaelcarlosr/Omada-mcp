@@ -17,6 +17,7 @@ import { registerBlockClientTool } from './blockClient.js';
 import { registerBlockCountryTool } from './blockCountry.js';
 import { registerCancelRfPlanningTool } from './cancelRfPlanning.js';
 import { registerCancelSwitchCableTestTool } from './cancelSwitchCableTest.js';
+import { registerChangeApBridgeRoleTool } from './changeApBridgeRole.js';
 import { registerCheckControllerUpdateTool } from './checkControllerUpdate.js';
 import { registerCheckVpnUsageTool } from './checkVpnUsage.js';
 import { registerClearAclHitCountsTool } from './clearAclHitCounts.js';
@@ -199,6 +200,8 @@ import { registerGetAnomalyIncidentDistributionTool } from './getAnomalyIncident
 import { registerGetAnomalyNotificationSettingTool } from './getAnomalyNotificationSetting.js';
 import { registerGetAnomalyStatisticsTool } from './getAnomalyStatistics.js';
 import { registerGetApAfcStatusTool } from './getApAfcStatus.js';
+import { registerGetApAntennaSettingTool } from './getApAntennaSetting.js';
+import { registerGetApBridgeInfoTool } from './getApBridgeInfo.js';
 import { registerGetApChannelLoadTool } from './getApChannelLoad.js';
 import { registerGetApDensityTool } from './getApDensity.js';
 import { registerGetApDetailTool } from './getApDetail.js';
@@ -216,6 +219,7 @@ import { registerGetApLldpConfigTool } from './getApLldpConfig.js';
 import { registerGetApLoadBalanceTool } from './getApLoadBalance.js';
 import { registerGetApManagementWlanTool } from './getApManagementWlan.js';
 import { registerGetApOfdmaConfigTool } from './getApOfdmaConfig.js';
+import { registerGetApPairingWindowResultTool } from './getApPairingWindowResult.js';
 import { registerGetAppClientTrafficTool } from './getAppClientTraffic.js';
 import { registerGetAppControlCategoriesTool } from './getAppControlCategories.js';
 import { registerGetAppControlRulesTool } from './getAppControlRules.js';
@@ -229,8 +233,10 @@ import { registerGetApSnmpConfigTool } from './getApSnmpConfig.js';
 import { registerGetApSpectralScanHistoryTool } from './getApSpectralScanHistory.js';
 import { registerGetApSpectralScanResultTool } from './getApSpectralScanResult.js';
 import { registerGetApSsidOverridesTool } from './getApSsidOverrides.js';
+import { registerGetApsChannelInfoTool } from './getApsChannelInfo.js';
 import { registerGetApUplinkConfigTool } from './getApUplinkConfig.js';
 import { registerGetApVlanConfigTool } from './getApVlanConfig.js';
+import { registerGetApVlanSettingsTool } from './getApVlanSettings.js';
 import { registerGetAttackDefenseDefaultsTool } from './getAttackDefenseDefaults.js';
 import { registerGetAttackDefenseSettingTool } from './getAttackDefenseSetting.js';
 import { registerGetAuditLogSettingForGlobalTool } from './getAuditLogSettingForGlobal.js';
@@ -612,6 +618,7 @@ import { registerListAnomalySettingsTool } from './listAnomalySettings.js';
 import { registerListApGroupApsTool } from './listApGroupAps.js';
 import { registerListApGroupsTool } from './listApGroups.js';
 import { registerListApInterferenceTool } from './listApInterference.js';
+import { registerListApMeshCandidateParentsTool } from './listApMeshCandidateParents.js';
 import { registerListApnProfilesTool } from './listApnProfiles.js';
 import { registerListApOuiRulesTool } from './listApOuiRules.js';
 import { registerListApPortVlansTool } from './listApPortVlans.js';
@@ -767,6 +774,7 @@ import { registerListWifiHealthTopClientsTool } from './listWifiHealthTopClients
 import { registerListWireguardTool } from './listWireguard.js';
 import { registerListWireguardPeersTool } from './listWireguardPeers.js';
 import { registerLocateDeviceTool } from './locateDevice.js';
+import { registerMoveApsToSiteTool } from './moveApsToSite.js';
 import { registerRebootDeviceTool } from './rebootDevice.js';
 import { registerReconnectClientTool } from './reconnectClient.js';
 import { registerRecoverSwitchPortPoeTool } from './recoverSwitchPortPoe.js';
@@ -800,12 +808,20 @@ import { registerSetAclConfigTypeSettingTool } from './setAclConfigTypeSetting.j
 import { registerSetAlgSettingTool } from './setAlgSetting.js';
 import { registerSetAnomalyEventSettingTool } from './setAnomalyEventSetting.js';
 import { registerSetAnomalyNotificationTool } from './setAnomalyNotification.js';
+import { registerSetApAntennaSettingTool } from './setApAntennaSetting.js';
 import { registerSetApChannelLimitTool } from './setApChannelLimit.js';
 import { registerSetApConfigTool } from './setApConfig.js';
+import { registerSetApLagConfigTool } from './setApLagConfig.js';
+import { registerSetApManagementWlanTool } from './setApManagementWlan.js';
 import { registerSetApPowerSavingTool } from './setApPowerSaving.js';
 import { registerSetAppControlRuleTool } from './setAppControlRule.js';
 import { registerSetApRadioTool } from './setApRadio.js';
 import { registerSetApSsidOverridesTool } from './setApSsidOverrides.js';
+import { registerSetApsLagConfigTool } from './setApsLagConfig.js';
+import { registerSetApsPortConfigTool } from './setApsPortConfig.js';
+import { registerSetApsVlanSettingsTool } from './setApsVlanSettings.js';
+import { registerSetApUplinkConfigTool } from './setApUplinkConfig.js';
+import { registerSetApVlanSettingsTool } from './setApVlanSettings.js';
 import { registerSetAttackDefenseSettingTool } from './setAttackDefenseSetting.js';
 import { registerSetBackupScheduleTool } from './setBackupSchedule.js';
 import { registerSetBandSteeringSettingTool } from './setBandSteeringSetting.js';
@@ -882,13 +898,16 @@ import { registerSetWirelessIdsConfigTool } from './setWirelessIdsConfig.js';
 import { registerSetWirelessIpsConfigTool } from './setWirelessIpsConfig.js';
 import { withSiteTemplateOption } from './siteTemplateOption.js';
 import { registerStartApInterferenceDetectionTool } from './startApInterferenceDetection.js';
+import { registerStartApPairingWindowTool } from './startApPairingWindow.js';
 import { registerStartApRfScanTool } from './startApRfScan.js';
 import { registerStartApSpectralScanTool } from './startApSpectralScan.js';
+import { registerStartApSpeedTestTool } from './startApSpeedTest.js';
 import { registerStartBatchInterferenceDetectionTool } from './startBatchInterferenceDetection.js';
 import { registerStartDeviceOnlineUpgradeTool } from './startDeviceOnlineUpgrade.js';
 import { registerStartRfPlanningTool } from './startRfPlanning.js';
 import { registerStartRrmOptimizationTool } from './startRrmOptimization.js';
 import { registerStartSwitchCableTestTool } from './startSwitchCableTest.js';
+import { registerStopApPairingWindowTool } from './stopApPairingWindow.js';
 import { registerStopApSpectralScanTool } from './stopApSpectralScan.js';
 import { registerSyncSitesWithTemplateTool } from './syncSitesWithTemplate.js';
 import { registerTestWebhookTool } from './testWebhook.js';
@@ -896,6 +915,7 @@ import { registerUnauthorizeHotspotClientTool } from './unauthorizeHotspotClient
 import { registerUnbindSitesFromTemplateTool } from './unbindSitesFromTemplate.js';
 import { registerUnblockClientTool } from './unblockClient.js';
 import { registerUnblockCountryTool } from './unblockCountry.js';
+import { registerUpdateApGpsLocationTool } from './updateApGpsLocation.js';
 import { registerUpdateApGroupTool } from './updateApGroup.js';
 import { registerUpdateApnProfileTool } from './updateApnProfile.js';
 import { registerUpdateApOuiRuleTool } from './updateApOuiRule.js';
@@ -1287,6 +1307,26 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerStartApSpectralScanTool, category: 'devices-ap', permission: 'write' },
     { fn: registerStopApSpectralScanTool, category: 'devices-ap', permission: 'write' },
     { fn: registerSetApSsidOverridesTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerGetApVlanSettingsTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerGetApAntennaSettingTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerGetApBridgeInfoTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerGetApPairingWindowResultTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerListApMeshCandidateParentsTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerGetApsChannelInfoTool, category: 'devices-ap', permission: 'read' },
+    { fn: registerSetApVlanSettingsTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerSetApsVlanSettingsTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerSetApLagConfigTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerSetApsLagConfigTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerSetApAntennaSettingTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerSetApManagementWlanTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerSetApUplinkConfigTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerSetApsPortConfigTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerStartApPairingWindowTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerStopApPairingWindowTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerChangeApBridgeRoleTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerStartApSpeedTestTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerUpdateApGpsLocationTool, category: 'devices-ap', permission: 'write' },
+    { fn: registerMoveApsToSiteTool, category: 'devices-ap', permission: 'write' },
 
     // --- Devices (gateway) ---
     { fn: registerGetGatewayDetailTool, category: 'devices-gateway', permission: 'read' },
