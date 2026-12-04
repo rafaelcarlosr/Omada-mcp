@@ -245,6 +245,7 @@ const SITE_HELPER_FILES = new Set([
     'lanNetworkViews.ts',
     'cliConfigs.ts',
     'siteStatus.ts',
+    'intelliRecover.ts',
     'switchRouting.ts',
     'switchSecurity.ts',
     'vpn.ts',
