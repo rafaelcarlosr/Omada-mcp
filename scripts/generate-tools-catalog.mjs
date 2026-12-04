@@ -249,6 +249,7 @@ const SITE_HELPER_FILES = new Set([
     'dhcpReservationFiles.ts',
     'switchProfiles.ts',
     'siteExtras.ts',
+    'networkChecks.ts',
     'switchRouting.ts',
     'switchSecurity.ts',
     'vpn.ts',

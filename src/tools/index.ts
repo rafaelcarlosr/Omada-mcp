@@ -23,7 +23,9 @@ import { registerChangeApBridgeRoleTool } from './changeApBridgeRole.js';
 import { registerCheckControllerUpdateTool } from './checkControllerUpdate.js';
 import { registerCheckDeviceMacTypeTool } from './checkDeviceMacType.js';
 import { registerCheckIpMacBindingDhcpReservationTool } from './checkIpMacBindingDhcpReservation.js';
+import { registerCheckLanNetworkTool } from './checkLanNetwork.js';
 import { registerCheckRadsecUnsupportedDevicesTool } from './checkRadsecUnsupportedDevices.js';
+import { registerCheckVlanPortSupportTool } from './checkVlanPortSupport.js';
 import { registerCheckVpnUsageTool } from './checkVpnUsage.js';
 import { registerClearAclHitCountsTool } from './clearAclHitCounts.js';
 import { registerClearDnsCacheTool } from './clearDnsCache.js';
@@ -767,6 +769,7 @@ import { registerListMostActiveClientsTool } from './listMostActiveClients.js';
 import { registerListMostActiveEapsByTrafficTool } from './listMostActiveEapsByTraffic.js';
 import { registerListNativeNetworkSwitchesTool } from './listNativeNetworkSwitches.js';
 import { registerListNetworkClientsTool } from './listNetworkClients.js';
+import { registerListNetworkDevicePortsTool } from './listNetworkDevicePorts.js';
 import { registerListNetworkSwitchesTool } from './listNetworkSwitches.js';
 import { registerListNetworkVlanDevicesTool } from './listNetworkVlanDevices.js';
 import { registerListNetworkVlanPortsTool } from './listNetworkVlanPorts.js';
@@ -2143,6 +2146,9 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerCreateLanProfileTool, category: 'network-lan', permission: 'write' },
     { fn: registerListSwitchProfilesTool, category: 'network-lan', permission: 'read' },
     { fn: registerListNetworkSwitchesTool, category: 'network-lan', permission: 'read' },
+    { fn: registerCheckVlanPortSupportTool, category: 'network-lan', permission: 'read' },
+    { fn: registerListNetworkDevicePortsTool, category: 'network-lan', permission: 'read' },
+    { fn: registerCheckLanNetworkTool, category: 'network-lan', permission: 'read' },
     { fn: registerListNativeNetworkSwitchesTool, category: 'network-lan', permission: 'read' },
     { fn: registerCreateSwitchProfileTool, category: 'network-lan', permission: 'write' },
     { fn: registerUpdateSwitchProfileTool, category: 'network-lan', permission: 'write' },
