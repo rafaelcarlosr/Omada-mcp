@@ -126,6 +126,13 @@ import {
     type switchQosRulePayloadSchema,
 } from './switchQos.js';
 import {
+    SwitchRoutingOperations,
+    type switchStaticRoutePayloadSchema,
+    type switchStpInstanceQuerySchema,
+    type switchVrfCreatePayloadSchema,
+    type switchVrfUpdatePayloadSchema,
+} from './switchRouting.js';
+import {
     type arpDetectionEntryPayloadSchema,
     type arpDetectionStatusPayloadSchema,
     type arpDetectionUpdatePayloadSchema,
@@ -185,6 +192,7 @@ export class OmadaClient {
     private readonly rfPlanningOps: RfPlanningOperations;
     private readonly switchQosOps: SwitchQosOperations;
     private readonly switchSecurityOps: SwitchSecurityOperations;
+    private readonly switchRoutingOps: SwitchRoutingOperations;
     private readonly profileOps: ProfileOperations;
     private readonly siteServiceOps: SiteServiceOperations;
     private readonly wirelessOps: WirelessOperations;
@@ -255,6 +263,7 @@ export class OmadaClient {
         this.rfPlanningOps = new RfPlanningOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.switchQosOps = new SwitchQosOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.switchSecurityOps = new SwitchSecurityOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.switchRoutingOps = new SwitchRoutingOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.profileOps = new ProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.siteServiceOps = new SiteServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.wirelessOps = new WirelessOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -3098,6 +3107,95 @@ export class OmadaClient {
         customHeaders?: CustomHeaders
     ): Promise<unknown> {
         return await this.clientOps.getClientIncidentCounts(payload, siteId, customHeaders);
+    }
+
+    // ---- Switch routing and spanning tree (SwitchRoutingOperations) ----
+    public async listSwitchRoutingTable(switchMac: string, siteId?: string, h?: CustomHeaders, searchKey?: string): Promise<unknown[]> {
+        return await this.switchRoutingOps.listSwitchRoutingTable(switchMac, siteId, h, searchKey);
+    }
+    public async listSwitchOspfNeighbors(switchMac: string, siteId?: string, h?: CustomHeaders, searchKey?: string): Promise<unknown[]> {
+        return await this.switchRoutingOps.listSwitchOspfNeighbors(switchMac, siteId, h, searchKey);
+    }
+    public async getSwitchSdmUsage(switchMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchRoutingOps.getSwitchSdmUsage(switchMac, siteId, h);
+    }
+    public async getSwitchL3SdmTemplate(switchMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchRoutingOps.getSwitchL3SdmTemplate(switchMac, siteId, h);
+    }
+    public async getSwitchRpvstInstances(switchMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchRoutingOps.getSwitchRpvstInstances(switchMac, siteId, h);
+    }
+    public async getSwitchesRpvstInstances(switchMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchRoutingOps.getSwitchesRpvstInstances(switchMacs, siteId, h);
+    }
+    public async getSwitchStpInstanceDetail(
+        switchMac: string,
+        query: z.input<typeof switchStpInstanceQuerySchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchRoutingOps.getSwitchStpInstanceDetail(switchMac, query, siteId, h);
+    }
+    public async listSwitchStaticRoutes(switchMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.switchRoutingOps.listSwitchStaticRoutes(switchMac, siteId, h);
+    }
+    public async createSwitchStaticRoute(
+        switchMac: string,
+        payload: z.input<typeof switchStaticRoutePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchRoutingOps.createSwitchStaticRoute(switchMac, payload, siteId, h);
+    }
+    public async updateSwitchStaticRoute(
+        switchMac: string,
+        routeId: string,
+        payload: z.input<typeof switchStaticRoutePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchRoutingOps.updateSwitchStaticRoute(switchMac, routeId, payload, siteId, h);
+    }
+    public async deleteSwitchStaticRoute(switchMac: string, routeId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchRoutingOps.deleteSwitchStaticRoute(switchMac, routeId, siteId, h);
+    }
+    public async listSwitchVrfs(switchMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.switchRoutingOps.listSwitchVrfs(switchMac, siteId, h);
+    }
+    public async createSwitchVrf(
+        switchMac: string,
+        payload: z.input<typeof switchVrfCreatePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchRoutingOps.createSwitchVrf(switchMac, payload, siteId, h);
+    }
+    public async updateSwitchVrf(
+        switchMac: string,
+        vrfId: string,
+        payload: z.input<typeof switchVrfUpdatePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchRoutingOps.updateSwitchVrf(switchMac, vrfId, payload, siteId, h);
+    }
+    public async deleteSwitchVrf(switchMac: string, vrfId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchRoutingOps.deleteSwitchVrf(switchMac, vrfId, siteId, h);
+    }
+    public async getSwitchNetworkVlanPorts(switchMac: string, networkId: string, vlan: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchRoutingOps.getSwitchNetworkVlanPorts(switchMac, networkId, vlan, siteId, h);
+    }
+    public async listNetworkVlanSwitches(networkId: string, vlan: number, siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.switchRoutingOps.listNetworkVlanSwitches(networkId, vlan, siteId, h);
+    }
+    public async getSwitchesCommonNetworks(switchMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchRoutingOps.getSwitchesCommonNetworks(switchMacs, siteId, h);
+    }
+    public async getSwitchesHealthTimeline(switchMacs: string[], start: number, end: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchRoutingOps.getSwitchesHealthTimeline(switchMacs, start, end, siteId, h);
+    }
+    public async getSwitchPortLayouts(customHeaders?: CustomHeaders): Promise<unknown> {
+        return await this.deviceOps.getSwitchPortLayouts(customHeaders);
     }
 
     // ---- Switch ARP detection and DHCP snooping (SwitchSecurityOperations) ----

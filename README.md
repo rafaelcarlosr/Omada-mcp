@@ -427,6 +427,12 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `createDhcpSnooping` | Add the DHCP snooping entry of a switch with its ports. | `devices-switch:rw` |
 | `updateDhcpSnooping` | Replace the ports of a switch DHCP snooping entry. | `devices-switch:rw` |
 | `deleteDhcpSnooping` | Delete the DHCP snooping entry of a switch. | `devices-switch:rw` |
+| `createSwitchStaticRoute` | Add a static route to a switch, checked for IP version; warns for enabled and default routes. | `devices-switch:rw` |
+| `updateSwitchStaticRoute` | Replace a switch static route, including its status. | `devices-switch:rw` |
+| `deleteSwitchStaticRoute` | Delete a switch static route. | `devices-switch:rw` |
+| `createSwitchVrf` | Add a VRF to a switch; nothing is sent to switches that refuse the VRF list. | `devices-switch:rw` |
+| `updateSwitchVrf` | Rename a switch VRF or turn its IPv6 on or off. | `devices-switch:rw` |
+| `deleteSwitchVrf` | Delete a switch VRF. | `devices-switch:rw` |
 | `setClientName` | Rename a client (its display name in the controller). Does not affect connectivity; 6.3 ignores an empty name, so set the client's hostName to go back. | `clients:rw` |
 | `setClientLockToAp` | Pin a wireless client to specific APs (lock to AP) or remove the pin, e.g. to keep a static IoT device on its nearest AP. Locking to APs out of its range disconnects the client. | `clients:rw` |
 | `authorizeHotspotClient` | Authorize a client on a hotspot (captive portal) network without it completing the portal, granting it internet access. The API reports acceptance only. | `clients:rw` |
@@ -736,7 +742,7 @@ Site listing, client monitoring, and client-level operational controls (rate lim
 Device inventory, per-device detail (switches, gateways, APs), firmware, cable tests, and device configuration.
 
 <details>
-<summary>Read tools (124)</summary>
+<summary>Read tools (138)</summary>
 
 | Tool | Description |
 |---|---|
@@ -765,6 +771,20 @@ Device inventory, per-device detail (switches, gateways, APs), firmware, cable t
 | `listDhcpSnooping` | List the switch DHCP snooping entries (ports per switch), without the full port dump. |
 | `listDhcpSnoopingSwitches` | List switches that support DHCP snooping, with their ports and the uplink/downlink ports the controller does not allow. |
 | `getDhcpSnoopingBindings` | Get the IP-MAC bindings DHCP snooping learned on chosen ports of a switch. Requires `switchMac`, `ports`. |
+| `listSwitchRoutingTable` | Get the routing table of a switch. Requires `switchMac`. |
+| `listSwitchOspfNeighbors` | Get the OSPF neighbor table of a switch. Requires `switchMac`. |
+| `getSwitchSdmUsage` | Get the hardware table entries a switch uses per SDM category. Requires `switchMac`. |
+| `getSwitchL3SdmTemplate` | Get the SDM template a switch runs. Requires `switchMac`. |
+| `getSwitchRpvstInstances` | Get the Rapid PVST+ instances of a switch. Requires `switchMac`. |
+| `getSwitchesRpvstInstances` | Get the Rapid PVST+ VLAN instances of several switches. Requires `switchMacs`. |
+| `getSwitchStpInstanceDetail` | Get one spanning tree instance of a switch. Requires `switchMac`, `stp`. |
+| `listSwitchStaticRoutes` | List the static routes of a switch. Requires `switchMac`. |
+| `listSwitchVrfs` | List the VRFs of a switch. Requires `switchMac`. |
+| `getSwitchNetworkVlanPorts` | Get the ports and LAGs of a switch that carry a network VLAN. Requires `switchMac`, `networkId`, `vlan`. |
+| `listNetworkVlanSwitches` | List the switches that carry a network VLAN, with compact ports. Requires `networkId`, `vlan`. |
+| `getSwitchesCommonNetworks` | Get the networks present on every one of several switches. Requires `switchMacs`. |
+| `getSwitchesHealthTimeline` | Get the health score timeline of several switches. Requires `switchMacs`, `start`, `end`. |
+| `getSwitchPortLayouts` | Get the front-panel port layout of switch models with a non-standard layout (controller-wide). |
 | `listSwitchLldpNeighbors` | List LLDP neighbors per port of a switch (uplinks, APs). |
 | `listSwitchInterfaces` | List the VLAN interfaces of a switch. |
 | `getSwitchInterfacesBrief` | Get the brief list of a switch's VLAN interfaces. |

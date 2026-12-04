@@ -48,6 +48,12 @@ export const bindSiteOpenApiVO02Schema = z.object({ "siteId": z.string().describ
 export const batchSyncSitesOpenApiVO02Schema = z.object({ "siteIds": z.array(z.string()).describe("Site IDs to sync with site template.") }).strict();
 
 // ---- docs/openapi/03-device.json ----
+export const oswStaticRoutingConfigOpenApiVO03Schema = z.object({ "ipVersion": z.number().int().describe("The IP Version of class rule should be a value as follows: 0: IPv4; 1: IPv6."), "status": z.boolean().describe("StaticRouting status"), "destinations": z.array(z.string()).describe("IP address/SubNet, up to 16 entries are allowed for the destinations list."), "nextHopIp": z.string().describe("NextHopIp"), "distance": z.number().int().min(1).max(255).describe("Distance should be within the range of 1–255."), "description": z.string().regex(new RegExp("^(?:^[0-9a-zA-Z\\-_@:/.+# ]{0,128}$)$")).optional().describe("The description of static routing. It may contain 0 to 128 characters, including digits (0–9), uppercase and lowercase letters (A–Z, a–z), spaces, and -_@:/.+# ."), "vrfId": z.string().optional().describe("VrfId"), "nextHopVrfId": z.string().optional().describe("NextHopVrfId") }).strict();
+
+export const oswVrfConfigOpenApiVO03Schema = z.object({ "vrf": z.string().regex(new RegExp("^(?:^(?!(\\.|\\.\\.)$)[a-zA-Z0-9.\\-_@+]{1,15}$)$")).optional().describe("VRF name: 1 to 15 characters consisting of numbers (0 to 9), uppercase and lowercase letters (A to Z, a to z), and symbols -_@.+; cannot be '.' or '..' only. This parameter is required when creating a VRF and is not needed when modifying a…"), "ipv4Enable": z.boolean().optional().describe("Whether to enable ipv4. Ipv4Enable should be true. This parameter is required when creating a VRF and is not needed when modifying a VRF."), "ipv6Enable": z.boolean().describe("Whether to enable ipv6") }).strict();
+
+export const stpInstanceDetailVO03Schema = z.object({ "stp": z.number().int().describe("stp, 1: STP / 2: RSTP / 3: MSTP / 4: RPVST / 0: OFF"), "id": z.number().int().optional().describe("instance ID"), "vlan": z.number().int().optional().describe("instance vlanId") }).strict();
+
 export const apUpdateWlanGroupOpenApiVO03Schema = z.object({ "wlanGroupId": z.string().describe("The wlan group Id that the AP should switch to, must be in the same site as the AP and cannot be the current wlan group.") }).strict();
 
 export const locateDeviceRequest03Schema = z.object({ "locateEnable": z.boolean().optional(), "portList": z.array(z.number().int()).optional().describe("Ports to be located") }).strict();

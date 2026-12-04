@@ -60,6 +60,9 @@ const TARGETS = [
         file: '03-device.json',
         suffix: '03',
         names: [
+            'OswStaticRoutingConfigOpenApiVO',
+            'OswVrfConfigOpenApiVO',
+            'StpInstanceDetailVO',
             'ApUpdateWlanGroupOpenApiVO',
             'LocateDeviceRequest',
             'AdoptDeviceRequest',

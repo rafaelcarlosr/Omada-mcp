@@ -729,6 +729,7 @@ export const SITE_TEMPLATE_TOOLS: ReadonlySet<string> = new Set([
     'listLanMulticasts',
     'listMdnsProfile',
     'listMdnsRules',
+    'listNetworkVlanSwitches',
     'listOsgAcls',
     'listOuiProfileSummaries',
     'listPolicyRoutes',

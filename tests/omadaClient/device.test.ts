@@ -142,6 +142,14 @@ describe('omadaClient/device', () => {
         });
     });
 
+    describe('getSwitchPortLayouts', () => {
+        it('reads the controller-wide port layout', async () => {
+            (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: 0, result: { oswPortLayoutMap: {} } });
+            await expect(deviceOps.getSwitchPortLayouts()).resolves.toEqual({ oswPortLayoutMap: {} });
+            expect(mockRequest.get).toHaveBeenCalledWith('/api/port/layout', undefined, undefined);
+        });
+    });
+
     describe('searchDevices', () => {
         it('should search devices globally', async () => {
             const mockDevices: OmadaDeviceInfo[] = [{ mac: '00:11:22:33:44:55', name: 'Device 1', deviceId: 'dev-1' } as OmadaDeviceInfo];
