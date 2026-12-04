@@ -189,6 +189,9 @@ const TARGETS = [
             'GatewayCustomACLAddEntity',
             'Gateway Custom ACL modify entity',
             'FirewallSetting',
+            'ArpDetectStatusVO',
+            'DhcpSnoopStatusVO',
+            'DeviceVO',
         ],
     },
     {

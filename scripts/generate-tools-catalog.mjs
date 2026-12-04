@@ -240,6 +240,7 @@ const SITE_HELPER_FILES = new Set([
     'siteServices.ts',
     'switches.ts',
     'switchQos.ts',
+    'switchSecurity.ts',
     'vpn.ts',
     'wireless.ts',
     'authProfiles.ts',

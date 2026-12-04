@@ -365,6 +365,14 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `deleteSwitchQosRule` | Delete a switch QoS rule. | `devices-switch:rw` |
 | `setSwitchQosDscpMapping` | Change the queue each DSCP value lands in; all eight queues and every value 0-63 are required. | `devices-switch:rw` |
 | `setSwitchQosQueueScheduling` | Change the scheduling type and weight of the eight switch QoS queues. | `devices-switch:rw` |
+| `setArpDetectionStatus` | Turn switch ARP detection (DAI and IP source guard) on or off for the site. | `devices-switch:rw` |
+| `createArpDetection` | Add the ARP detection entry of a switch, optionally with static IP-MAC-port bindings. | `devices-switch:rw` |
+| `updateArpDetection` | Replace the ports (with their DAI/IP source guard function) or bindings of a switch ARP detection entry. | `devices-switch:rw` |
+| `deleteArpDetection` | Delete the ARP detection entry of a switch. | `devices-switch:rw` |
+| `setDhcpSnoopingStatus` | Turn switch DHCP snooping on or off for the site. | `devices-switch:rw` |
+| `createDhcpSnooping` | Add the DHCP snooping entry of a switch with its ports. | `devices-switch:rw` |
+| `updateDhcpSnooping` | Replace the ports of a switch DHCP snooping entry. | `devices-switch:rw` |
+| `deleteDhcpSnooping` | Delete the DHCP snooping entry of a switch. | `devices-switch:rw` |
 | `setClientName` | Rename a client (its display name in the controller). Does not affect connectivity; 6.3 ignores an empty name, so set the client's hostName to go back. | `clients:rw` |
 | `setClientLockToAp` | Pin a wireless client to specific APs (lock to AP) or remove the pin, e.g. to keep a static IoT device on its nearest AP. Locking to APs out of its range disconnects the client. | `clients:rw` |
 | `authorizeHotspotClient` | Authorize a client on a hotspot (captive portal) network without it completing the portal, granting it internet access. The API reports acceptance only. | `clients:rw` |
@@ -664,6 +672,14 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `listSwitchQosSelectableDevices` | List the switches (or only their MACs) a QoS rule of a given type can bind to. |
 | `listSwitchQosUpgradableDevices` | List switches that can move from profile-based QoS to QoS rules. |
 | `getSwitchQosDeviceInfo` | Get brief info and capabilities of chosen switches for QoS rules. Requires `switchMacs`. |
+| `getArpDetectionStatus` | Get whether switch ARP detection is on for the site and whether DHCP snooping fills its binding table. |
+| `listArpDetections` | List the switch ARP detection entries (ports per switch), without the full port dump. |
+| `listArpDetectionSwitches` | List switches that support ARP detection, with their ports and the uplink/downlink ports the controller does not allow. |
+| `getArpDetectionPortVlans` | Get the networks and VLANs on each port and LAG of a switch, for IP-MAC-port bindings. Requires `switchMac`. |
+| `getDhcpSnoopingStatus` | Get whether switch DHCP snooping is on for the site. |
+| `listDhcpSnooping` | List the switch DHCP snooping entries (ports per switch), without the full port dump. |
+| `listDhcpSnoopingSwitches` | List switches that support DHCP snooping, with their ports and the uplink/downlink ports the controller does not allow. |
+| `getDhcpSnoopingBindings` | Get the IP-MAC bindings DHCP snooping learned on chosen ports of a switch. Requires `switchMac`, `ports`. |
 | `listSwitchLldpNeighbors` | List LLDP neighbors per port of a switch (uplinks, APs). |
 | `listSwitchInterfaces` | List the VLAN interfaces of a switch. |
 | `getSwitchInterfacesBrief` | Get the brief list of a switch's VLAN interfaces. |

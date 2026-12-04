@@ -30,11 +30,13 @@ import { registerCopyWifiCallingProfileTool } from './copyWifiCallingProfile.js'
 import { registerCreateApGroupTool } from './createApGroup.js';
 import { registerCreateApnProfileTool } from './createApnProfile.js';
 import { registerCreateApOuiRuleTool } from './createApOuiRule.js';
+import { registerCreateArpDetectionTool } from './createArpDetection.js';
 import { registerCreateAuthSurveyTool } from './createAuthSurvey.js';
 import { registerCreateCertProfileTool } from './createCertProfile.js';
 import { registerCreateDashboardTabTool } from './createDashboardTab.js';
 import { registerCreateDdnsEntryTool } from './createDdnsEntry.js';
 import { registerCreateDhcpReservationTool } from './createDhcpReservation.js';
+import { registerCreateDhcpSnoopingTool } from './createDhcpSnooping.js';
 import { registerCreateEapAclTool } from './createEapAcl.js';
 import { registerCreateExternalUserGroupTool } from './createExternalUserGroup.js';
 import { registerCreateGatewayAclTool } from './createGatewayAcl.js';
@@ -96,6 +98,7 @@ import { registerDeleteApGroupTool } from './deleteApGroup.js';
 import { registerDeleteApnProfileTool } from './deleteApnProfile.js';
 import { registerDeleteApOuiRuleTool } from './deleteApOuiRule.js';
 import { registerDeleteAppControlRuleTool } from './deleteAppControlRule.js';
+import { registerDeleteArpDetectionTool } from './deleteArpDetection.js';
 import { registerDeleteAuthedRecordTool } from './deleteAuthedRecord.js';
 import { registerDeleteAuthSurveyTool } from './deleteAuthSurvey.js';
 import { registerDeleteBandwidthControlRuleTool } from './deleteBandwidthControlRule.js';
@@ -106,6 +109,7 @@ import { registerDeleteClientToSiteVpnServerTool } from './deleteClientToSiteVpn
 import { registerDeleteDashboardTabTool } from './deleteDashboardTab.js';
 import { registerDeleteDdnsEntryTool } from './deleteDdnsEntry.js';
 import { registerDeleteDhcpReservationTool } from './deleteDhcpReservation.js';
+import { registerDeleteDhcpSnoopingTool } from './deleteDhcpSnooping.js';
 import { registerDeleteExpiredAuthedRecordsTool } from './deleteExpiredAuthedRecords.js';
 import { registerDeleteExternalUserGroupTool } from './deleteExternalUserGroup.js';
 import { registerDeleteGatewayCustomAclsTool } from './deleteGatewayCustomAcls.js';
@@ -239,6 +243,8 @@ import { registerGetApsChannelInfoTool } from './getApsChannelInfo.js';
 import { registerGetApUplinkConfigTool } from './getApUplinkConfig.js';
 import { registerGetApVlanConfigTool } from './getApVlanConfig.js';
 import { registerGetApVlanSettingsTool } from './getApVlanSettings.js';
+import { registerGetArpDetectionPortVlansTool } from './getArpDetectionPortVlans.js';
+import { registerGetArpDetectionStatusTool } from './getArpDetectionStatus.js';
 import { registerGetAttackDefenseDefaultsTool } from './getAttackDefenseDefaults.js';
 import { registerGetAttackDefenseSettingTool } from './getAttackDefenseSetting.js';
 import { registerGetAuditLogSettingForGlobalTool } from './getAuditLogSettingForGlobal.js';
@@ -313,6 +319,8 @@ import { registerGetDeviceTool } from './getDevice.js';
 import { registerGetDeviceAccessManagementTool } from './getDeviceAccessManagement.js';
 import { registerGetDeviceTagListTool } from './getDeviceTagList.js';
 import { registerGetDhcpReservationGridTool } from './getDhcpReservationGrid.js';
+import { registerGetDhcpSnoopingBindingsTool } from './getDhcpSnoopingBindings.js';
+import { registerGetDhcpSnoopingStatusTool } from './getDhcpSnoopingStatus.js';
 import { registerGetDisableNatListTool } from './getDisableNatList.js';
 import { registerGetDnsCacheDataListTool } from './getDnsCacheDataList.js';
 import { registerGetDnsCacheSettingTool } from './getDnsCacheSetting.js';
@@ -631,6 +639,8 @@ import { registerListApPortVlansTool } from './listApPortVlans.js';
 import { registerListAppCategoriesTool } from './listAppCategories.js';
 import { registerListApSsidOverrideAuditLogsTool } from './listApSsidOverrideAuditLogs.js';
 import { registerListApWifiInterferenceTool } from './listApWifiInterference.js';
+import { registerListArpDetectionSwitchesTool } from './listArpDetectionSwitches.js';
+import { registerListArpDetectionsTool } from './listArpDetections.js';
 import { registerListAuthSurveysTool } from './listAuthSurveys.js';
 import { registerListBlockedAppsTool } from './listBlockedApps.js';
 import { registerListBlockedCountriesTool } from './listBlockedCountries.js';
@@ -651,6 +661,8 @@ import { registerListDevicesTool } from './listDevices.js';
 import { registerListDevicesStatsTool } from './listDevicesStats.js';
 import { registerListDhcpClientsTool } from './listDhcpClients.js';
 import { registerListDhcpReservationTargetsTool } from './listDhcpReservationTargets.js';
+import { registerListDhcpSnoopingTool } from './listDhcpSnooping.js';
+import { registerListDhcpSnoopingSwitchesTool } from './listDhcpSnoopingSwitches.js';
 import { registerListDuplicateSsidNamesTool } from './listDuplicateSsidNames.js';
 import { registerListEapAclsTool } from './listEapAcls.js';
 import { registerListEapDot1xCandidatesTool } from './listEapDot1xCandidates.js';
@@ -832,6 +844,7 @@ import { registerSetApsPortConfigTool } from './setApsPortConfig.js';
 import { registerSetApsVlanSettingsTool } from './setApsVlanSettings.js';
 import { registerSetApUplinkConfigTool } from './setApUplinkConfig.js';
 import { registerSetApVlanSettingsTool } from './setApVlanSettings.js';
+import { registerSetArpDetectionStatusTool } from './setArpDetectionStatus.js';
 import { registerSetAttackDefenseSettingTool } from './setAttackDefenseSetting.js';
 import { registerSetBackupScheduleTool } from './setBackupSchedule.js';
 import { registerSetBandSteeringSettingTool } from './setBandSteeringSetting.js';
@@ -851,6 +864,7 @@ import { registerSetDashboardTabCardsTool } from './setDashboardTabCards.js';
 import { registerSetDataRetentionTool } from './setDataRetention.js';
 import { registerSetDeviceAccessManagementTool } from './setDeviceAccessManagement.js';
 import { registerSetDeviceLedTool } from './setDeviceLed.js';
+import { registerSetDhcpSnoopingStatusTool } from './setDhcpSnoopingStatus.js';
 import { registerSetDnsCacheSettingTool } from './setDnsCacheSetting.js';
 import { registerSetDnsProxyTool } from './setDnsProxy.js';
 import { registerSetEapDot1xSettingTool } from './setEapDot1xSetting.js';
@@ -933,12 +947,14 @@ import { registerUpdateApGpsLocationTool } from './updateApGpsLocation.js';
 import { registerUpdateApGroupTool } from './updateApGroup.js';
 import { registerUpdateApnProfileTool } from './updateApnProfile.js';
 import { registerUpdateApOuiRuleTool } from './updateApOuiRule.js';
+import { registerUpdateArpDetectionTool } from './updateArpDetection.js';
 import { registerUpdateAuthSurveyTool } from './updateAuthSurvey.js';
 import { registerUpdateCertProfileTool } from './updateCertProfile.js';
 import { registerUpdateClientToSiteVpnClientTool } from './updateClientToSiteVpnClient.js';
 import { registerUpdateClientToSiteVpnServerTool } from './updateClientToSiteVpnServer.js';
 import { registerUpdateDdnsEntryTool } from './updateDdnsEntry.js';
 import { registerUpdateDhcpReservationTool } from './updateDhcpReservation.js';
+import { registerUpdateDhcpSnoopingTool } from './updateDhcpSnooping.js';
 import { registerUpdateEapAclTool } from './updateEapAcl.js';
 import { registerUpdateExternalUserGroupTool } from './updateExternalUserGroup.js';
 import { registerUpdateGatewayAclTool } from './updateGatewayAcl.js';
@@ -2033,6 +2049,22 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerDeleteSwitchQosRuleTool, category: 'devices-switch', permission: 'write' },
     { fn: registerSetSwitchQosDscpMappingTool, category: 'devices-switch', permission: 'write' },
     { fn: registerSetSwitchQosQueueSchedulingTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerGetArpDetectionStatusTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerListArpDetectionsTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerListArpDetectionSwitchesTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerGetArpDetectionPortVlansTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerGetDhcpSnoopingStatusTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerListDhcpSnoopingTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerListDhcpSnoopingSwitchesTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerGetDhcpSnoopingBindingsTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerSetArpDetectionStatusTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerCreateArpDetectionTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerUpdateArpDetectionTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerDeleteArpDetectionTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerSetDhcpSnoopingStatusTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerCreateDhcpSnoopingTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerUpdateDhcpSnoopingTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerDeleteDhcpSnoopingTool, category: 'devices-switch', permission: 'write' },
     { fn: registerSetClientNameTool, category: 'clients', permission: 'write' },
     { fn: registerSetClientLockToApTool, category: 'clients', permission: 'write' },
     { fn: registerAuthorizeHotspotClientTool, category: 'clients', permission: 'write' },

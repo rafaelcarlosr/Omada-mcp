@@ -125,6 +125,15 @@ import {
     type switchQosQueueSchedulingPayloadSchema,
     type switchQosRulePayloadSchema,
 } from './switchQos.js';
+import {
+    type arpDetectionEntryPayloadSchema,
+    type arpDetectionStatusPayloadSchema,
+    type arpDetectionUpdatePayloadSchema,
+    type dhcpSnoopingEntryPayloadSchema,
+    type dhcpSnoopingStatusPayloadSchema,
+    type dhcpSnoopingUpdatePayloadSchema,
+    SwitchSecurityOperations,
+} from './switchSecurity.js';
 import { scopeTemplatePath } from './templateScope.js';
 import { type captureDeviceTypeSchema, type ReportTabRecord, TopologyOperations, type topologyRootNodeSchema } from './topology.js';
 import { VpnOperations } from './vpn.js';
@@ -175,6 +184,7 @@ export class OmadaClient {
     private readonly interferenceOps: InterferenceOperations;
     private readonly rfPlanningOps: RfPlanningOperations;
     private readonly switchQosOps: SwitchQosOperations;
+    private readonly switchSecurityOps: SwitchSecurityOperations;
     private readonly profileOps: ProfileOperations;
     private readonly siteServiceOps: SiteServiceOperations;
     private readonly wirelessOps: WirelessOperations;
@@ -244,6 +254,7 @@ export class OmadaClient {
         this.interferenceOps = new InterferenceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.rfPlanningOps = new RfPlanningOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.switchQosOps = new SwitchQosOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.switchSecurityOps = new SwitchSecurityOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.profileOps = new ProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.siteServiceOps = new SiteServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.wirelessOps = new WirelessOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -3087,6 +3098,74 @@ export class OmadaClient {
         customHeaders?: CustomHeaders
     ): Promise<unknown> {
         return await this.clientOps.getClientIncidentCounts(payload, siteId, customHeaders);
+    }
+
+    // ---- Switch ARP detection and DHCP snooping (SwitchSecurityOperations) ----
+    public async getArpDetectionStatus(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchSecurityOps.getArpDetectionStatus(siteId, h);
+    }
+    public async setArpDetectionStatus(
+        payload: z.input<typeof arpDetectionStatusPayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchSecurityOps.setArpDetectionStatus(payload, siteId, h);
+    }
+    public async listArpDetections(siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.switchSecurityOps.listArpDetections(siteId, h);
+    }
+    public async listArpDetectionSwitches(siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.switchSecurityOps.listArpDetectionSwitches(siteId, h);
+    }
+    public async getArpDetectionPortVlans(switchMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchSecurityOps.getArpDetectionPortVlans(switchMac, siteId, h);
+    }
+    public async createArpDetection(payload: z.input<typeof arpDetectionEntryPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchSecurityOps.createArpDetection(payload, siteId, h);
+    }
+    public async updateArpDetection(
+        entryId: string,
+        payload: z.input<typeof arpDetectionUpdatePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchSecurityOps.updateArpDetection(entryId, payload, siteId, h);
+    }
+    public async deleteArpDetection(entryId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchSecurityOps.deleteArpDetection(entryId, siteId, h);
+    }
+    public async getDhcpSnoopingStatus(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchSecurityOps.getDhcpSnoopingStatus(siteId, h);
+    }
+    public async setDhcpSnoopingStatus(
+        payload: z.input<typeof dhcpSnoopingStatusPayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchSecurityOps.setDhcpSnoopingStatus(payload, siteId, h);
+    }
+    public async listDhcpSnooping(siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.switchSecurityOps.listDhcpSnooping(siteId, h);
+    }
+    public async listDhcpSnoopingSwitches(siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.switchSecurityOps.listDhcpSnoopingSwitches(siteId, h);
+    }
+    public async getDhcpSnoopingBindings(switchMac: string, ports: number[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchSecurityOps.getDhcpSnoopingBindings(switchMac, ports, siteId, h);
+    }
+    public async createDhcpSnooping(payload: z.input<typeof dhcpSnoopingEntryPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchSecurityOps.createDhcpSnooping(payload, siteId, h);
+    }
+    public async updateDhcpSnooping(
+        entryId: string,
+        payload: z.input<typeof dhcpSnoopingUpdatePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchSecurityOps.updateDhcpSnooping(entryId, payload, siteId, h);
+    }
+    public async deleteDhcpSnooping(entryId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchSecurityOps.deleteDhcpSnooping(entryId, siteId, h);
     }
 
     // ---- Switch QoS (SwitchQosOperations) ----
