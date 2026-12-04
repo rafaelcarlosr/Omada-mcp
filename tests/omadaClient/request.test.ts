@@ -384,6 +384,13 @@ describe('RequestHandler', () => {
             await expect(settle(handler.fetchPaginated('/items', {}, undefined, 100))).resolves.toEqual([{ id: 1 }]);
             expect(http.request).toHaveBeenCalledWith(expect.objectContaining({ params: { page: 1, pageSize: 100 } }));
         });
+        it('sends the page parameter names a route expects', async () => {
+            pages({ data: [{ id: 1 }], totalRows: 1, currentPage: 1 });
+            await expect(settle(handler.fetchPaginated('/items', { start: 5 }, undefined, 200, ['currentPage', 'currentPageSize']))).resolves.toEqual(
+                [{ id: 1 }]
+            );
+            expect(http.request).toHaveBeenCalledWith(expect.objectContaining({ params: { start: 5, currentPage: 1, currentPageSize: 200 } }));
+        });
         it('rejects oversized pages for the requested page size', async () => {
             pages({ data: [{ id: 1 }, { id: 2 }, { id: 3 }], totalRows: 3, currentPage: 1 });
             await expect(settle(handler.fetchPaginated('/items', {}, undefined, 2))).rejects.toThrow('oversized page 1');

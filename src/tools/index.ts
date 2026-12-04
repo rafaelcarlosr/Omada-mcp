@@ -4,7 +4,9 @@ import type { OmadaClient } from '../omadaClient/index.js';
 import { type CatalogOptions, type CatalogTool, registerCatalog } from '../server/catalog.js';
 import { logger } from '../utils/logger.js';
 import { registerAddPpskEntriesTool } from './addPpskEntries.js';
+import { registerAddRfPlanningExcludedApsTool } from './addRfPlanningExcludedAps.js';
 import { registerAdoptDeviceTool } from './adoptDevice.js';
+import { registerApplyRfPlanningHistoryTool } from './applyRfPlanningHistory.js';
 import { registerAuthorizeHotspotClientTool } from './authorizeHotspotClient.js';
 import { registerBackupControllerTool } from './backupController.js';
 import { registerBackupControllerToFileServerTool } from './backupControllerToFileServer.js';
@@ -13,6 +15,7 @@ import { registerBackupSitesToFileServerTool } from './backupSitesToFileServer.j
 import { registerBindSiteToTemplateTool } from './bindSiteToTemplate.js';
 import { registerBlockClientTool } from './blockClient.js';
 import { registerBlockCountryTool } from './blockCountry.js';
+import { registerCancelRfPlanningTool } from './cancelRfPlanning.js';
 import { registerCancelSwitchCableTestTool } from './cancelSwitchCableTest.js';
 import { registerCheckControllerUpdateTool } from './checkControllerUpdate.js';
 import { registerCheckVpnUsageTool } from './checkVpnUsage.js';
@@ -138,6 +141,7 @@ import { registerDeleteRadiusProfileTool } from './deleteRadiusProfile.js';
 import { registerDeleteRadiusUserTool } from './deleteRadiusUser.js';
 import { registerDeleteRateLimitProfileTool } from './deleteRateLimitProfile.js';
 import { registerDeleteReportTabsTool } from './deleteReportTabs.js';
+import { registerDeleteRfPlanningHistoryTool } from './deleteRfPlanningHistory.js';
 import { registerDeleteRoleTool } from './deleteRole.js';
 import { registerDeleteSamlIdpTool } from './deleteSamlIdp.js';
 import { registerDeleteScenarioTool } from './deleteScenario.js';
@@ -176,6 +180,7 @@ import { registerDisableClientRateLimitTool } from './disableClientRateLimit.js'
 import { registerDisconnectHotspotAuthRecordTool } from './disconnectHotspotAuthRecord.js';
 import { registerExportApInterferenceDetectionTool } from './exportApInterferenceDetection.js';
 import { registerExportInterferenceDetectionHistoryTool } from './exportInterferenceDetectionHistory.js';
+import { registerExportRfPlanningHistoryTool } from './exportRfPlanningHistory.js';
 import { registerExtendAuthedRecordTool } from './extendAuthedRecord.js';
 import { registerForceProvisionDeviceTool } from './forceProvisionDevice.js';
 import { registerGetAccessControlTool } from './getAccessControl.js';
@@ -454,11 +459,15 @@ import { registerGetRestoreResultTool } from './getRestoreResult.js';
 import { registerGetRetentionTool } from './getRetention.js';
 import { registerGetRetryAndDroppedRateTool } from './getRetryAndDroppedRate.js';
 import { registerGetRFScanResultTool } from './getRFScanResult.js';
+import { registerGetRfPlanningDeployHistoryTool } from './getRfPlanningDeployHistory.js';
+import { registerGetRfPlanningHistoryTool } from './getRfPlanningHistory.js';
+import { registerGetRfPlanningHistoryTimelineTool } from './getRfPlanningHistoryTimeline.js';
 import { registerGetRoamingSettingTool } from './getRoamingSetting.js';
 import { registerGetRogueApExportTool } from './getRogueApExport.js';
 import { registerGetRogueApsTool } from './getRogueAps.js';
 import { registerGetRoleDetailTool } from './getRoleDetail.js';
 import { registerGetRoutingTableTool } from './getRoutingTable.js';
+import { registerGetRrmSettingTool } from './getRrmSetting.js';
 import { registerGetScheduleProfileTool } from './getScheduleProfile.js';
 import { registerGetSecurityOverviewTool } from './getSecurityOverview.js';
 import { registerGetServiceProfileTool } from './getServiceProfile.js';
@@ -592,6 +601,9 @@ import { registerGetWireguardSummaryTool } from './getWireguardSummary.js';
 import { registerGetWirelessIdsConfigTool } from './getWirelessIdsConfig.js';
 import { registerGetWirelessIpsConfigTool } from './getWirelessIpsConfig.js';
 import { registerGetWlanGroupListTool } from './getWlanGroupList.js';
+import { registerGetWlanOptimizationDashboardTool } from './getWlanOptimizationDashboard.js';
+import { registerGetWlanOptimizationDashboardHistoryTool } from './getWlanOptimizationDashboardHistory.js';
+import { registerGetWlanOptimizationStatusTool } from './getWlanOptimizationStatus.js';
 import { registerListAllLanNetworksTool } from './listAllLanNetworks.js';
 import { registerListAllowedAppsTool } from './listAllowedApps.js';
 import { registerListAllSsidsTool } from './listAllSsids.js';
@@ -664,6 +676,11 @@ import { registerListPortForwardingRulesTool } from './listPortForwardingRules.j
 import { registerListRadiusProfilesTool } from './listRadiusProfiles.js';
 import { registerListRebootSchedulesTool } from './listRebootSchedules.js';
 import { registerListReportTabsTool } from './listReportTabs.js';
+import { registerListRfPlanningExcludedApsTool } from './listRfPlanningExcludedAps.js';
+import { registerListRfPlanningHistoryTool } from './listRfPlanningHistory.js';
+import { registerListRfPlanningHistoryByTimeTool } from './listRfPlanningHistoryByTime.js';
+import { registerListRfPlanningRecentHistoryTool } from './listRfPlanningRecentHistory.js';
+import { registerListRrmIncompatibleApsTool } from './listRrmIncompatibleAps.js';
 import { registerListSamlIdpsTool } from './listSamlIdps.js';
 import { registerListScenariosTool } from './listScenarios.js';
 import { registerListServiceTypeTool } from './listServiceType.js';
@@ -754,6 +771,7 @@ import { registerRebootDeviceTool } from './rebootDevice.js';
 import { registerReconnectClientTool } from './reconnectClient.js';
 import { registerRecoverSwitchPortPoeTool } from './recoverSwitchPortPoe.js';
 import { registerRefreshTopologyTool } from './refreshTopology.js';
+import { registerRemoveRfPlanningExcludedApsTool } from './removeRfPlanningExcludedAps.js';
 import { registerRenameDashboardTabTool } from './renameDashboardTab.js';
 import { registerRenameSiteTemplateTool } from './renameSiteTemplate.js';
 import { registerReorderAclsTool } from './reorderAcls.js';
@@ -790,8 +808,10 @@ import { registerSetApRadioTool } from './setApRadio.js';
 import { registerSetApSsidOverridesTool } from './setApSsidOverrides.js';
 import { registerSetAttackDefenseSettingTool } from './setAttackDefenseSetting.js';
 import { registerSetBackupScheduleTool } from './setBackupSchedule.js';
+import { registerSetBandSteeringSettingTool } from './setBandSteeringSetting.js';
 import { registerSetBandwidthControlTool } from './setBandwidthControl.js';
 import { registerSetBandwidthControlRuleTool } from './setBandwidthControlRule.js';
+import { registerSetBeaconControlSettingTool } from './setBeaconControlSetting.js';
 import { registerSetClientActiveTimeoutTool } from './setClientActiveTimeout.js';
 import { registerSetClientDetailInformationTool } from './setClientDetailInformation.js';
 import { registerSetClientLockToApTool } from './setClientLockToAp.js';
@@ -824,12 +844,17 @@ import { registerSetIpsConfigTool } from './setIpsConfig.js';
 import { registerSetLldpSettingTool } from './setLldpSetting.js';
 import { registerSetMacAuthSettingTool } from './setMacAuthSetting.js';
 import { registerSetMacFilteringGeneralSettingTool } from './setMacFilteringGeneralSetting.js';
+import { registerSetMeshSettingTool } from './setMeshSetting.js';
 import { registerSetMfaStatusTool } from './setMfaStatus.js';
 import { registerSetMulticastRateLimitTool } from './setMulticastRateLimit.js';
 import { registerSetPortalLogoutSettingTool } from './setPortalLogoutSetting.js';
 import { registerSetRadiusProxyTool } from './setRadiusProxy.js';
 import { registerSetRadiusServerTool } from './setRadiusServer.js';
 import { registerSetRemoteLoggingTool } from './setRemoteLogging.js';
+import { registerSetRfPlanningConfigTool } from './setRfPlanningConfig.js';
+import { registerSetRfPlanningScheduleTool } from './setRfPlanningSchedule.js';
+import { registerSetRoamingSettingTool } from './setRoamingSetting.js';
+import { registerSetRrmSettingTool } from './setRrmSetting.js';
 import { registerSetSessionLimitTool } from './setSessionLimit.js';
 import { registerSetSiteAuditNotificationsTool } from './setSiteAuditNotifications.js';
 import { registerSetSiteDeviceAccountTool } from './setSiteDeviceAccount.js';
@@ -861,6 +886,8 @@ import { registerStartApRfScanTool } from './startApRfScan.js';
 import { registerStartApSpectralScanTool } from './startApSpectralScan.js';
 import { registerStartBatchInterferenceDetectionTool } from './startBatchInterferenceDetection.js';
 import { registerStartDeviceOnlineUpgradeTool } from './startDeviceOnlineUpgrade.js';
+import { registerStartRfPlanningTool } from './startRfPlanning.js';
+import { registerStartRrmOptimizationTool } from './startRrmOptimization.js';
 import { registerStartSwitchCableTestTool } from './startSwitchCableTest.js';
 import { registerStopApSpectralScanTool } from './stopApSpectralScan.js';
 import { registerSyncSitesWithTemplateTool } from './syncSitesWithTemplate.js';
@@ -1473,6 +1500,33 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerGetChannelsTool, category: 'wireless-radio', permission: 'read' },
     { fn: registerGetInterferenceTool, category: 'wireless-radio', permission: 'read' },
     { fn: registerGetRetryAndDroppedRateTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerGetRrmSettingTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerListRrmIncompatibleApsTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerListRfPlanningExcludedApsTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerGetRfPlanningDeployHistoryTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerListRfPlanningRecentHistoryTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerGetRfPlanningHistoryTimelineTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerListRfPlanningHistoryTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerListRfPlanningHistoryByTimeTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerGetRfPlanningHistoryTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerExportRfPlanningHistoryTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerGetWlanOptimizationStatusTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerGetWlanOptimizationDashboardTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerGetWlanOptimizationDashboardHistoryTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerSetRrmSettingTool, category: 'wireless-radio', permission: 'write' },
+    { fn: registerSetRfPlanningConfigTool, category: 'wireless-radio', permission: 'write' },
+    { fn: registerSetRfPlanningScheduleTool, category: 'wireless-radio', permission: 'write' },
+    { fn: registerAddRfPlanningExcludedApsTool, category: 'wireless-radio', permission: 'write' },
+    { fn: registerRemoveRfPlanningExcludedApsTool, category: 'wireless-radio', permission: 'write' },
+    { fn: registerStartRfPlanningTool, category: 'wireless-radio', permission: 'write' },
+    { fn: registerStartRrmOptimizationTool, category: 'wireless-radio', permission: 'write' },
+    { fn: registerCancelRfPlanningTool, category: 'wireless-radio', permission: 'write' },
+    { fn: registerApplyRfPlanningHistoryTool, category: 'wireless-radio', permission: 'write' },
+    { fn: registerDeleteRfPlanningHistoryTool, category: 'wireless-radio', permission: 'write' },
+    { fn: registerSetRoamingSettingTool, category: 'wireless-radio', permission: 'write' },
+    { fn: registerSetMeshSettingTool, category: 'wireless-radio', permission: 'write' },
+    { fn: registerSetBandSteeringSettingTool, category: 'wireless-radio', permission: 'write' },
+    { fn: registerSetBeaconControlSettingTool, category: 'wireless-radio', permission: 'write' },
 
     // --- Wireless auth ---
     { fn: registerGetOuiProfileListTool, category: 'wireless-auth', permission: 'read' },

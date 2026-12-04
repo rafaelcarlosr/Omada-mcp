@@ -83,6 +83,13 @@ import {
 } from './profiles.js';
 import { RequestHandler } from './request.js';
 import type * as schemas from './requestSchemas.js';
+import {
+    type RfPlanningExportFile,
+    RfPlanningOperations,
+    type rfPlanningConfigPayloadSchema,
+    type rfPlanningSchedulePayloadSchema,
+    type rrmSettingPayloadSchema,
+} from './rfPlanning.js';
 import { ScheduleOperations } from './schedules.js';
 import { SecurityOperations } from './security.js';
 import { ServiceSettingOperations, type sshSettingPayloadSchema } from './serviceSettings.js';
@@ -148,6 +155,7 @@ export class OmadaClient {
     private readonly switchOps: SwitchOperations;
     private readonly apOps: ApOperations;
     private readonly interferenceOps: InterferenceOperations;
+    private readonly rfPlanningOps: RfPlanningOperations;
     private readonly profileOps: ProfileOperations;
     private readonly siteServiceOps: SiteServiceOperations;
     private readonly wirelessOps: WirelessOperations;
@@ -215,6 +223,7 @@ export class OmadaClient {
         this.switchOps = new SwitchOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.apOps = new ApOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.interferenceOps = new InterferenceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.rfPlanningOps = new RfPlanningOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.profileOps = new ProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.siteServiceOps = new SiteServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.wirelessOps = new WirelessOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -2958,6 +2967,135 @@ export class OmadaClient {
         customHeaders?: CustomHeaders
     ): Promise<unknown> {
         return await this.clientOps.getClientIncidentCounts(payload, siteId, customHeaders);
+    }
+
+    // ---- WLAN optimization, RRM and site radio settings (RfPlanningOperations) ----
+    public async getRrmSetting(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.getRrmSetting(siteId, h);
+    }
+
+    public async setRrmSetting(payload: z.input<typeof rrmSettingPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.setRrmSetting(payload, siteId, h);
+    }
+
+    public async listRrmIncompatibleAps(siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.rfPlanningOps.listRrmIncompatibleAps(siteId, h);
+    }
+
+    public async setRfPlanningConfig(payload: z.input<typeof rfPlanningConfigPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.setRfPlanningConfig(payload, siteId, h);
+    }
+
+    public async setRfPlanningSchedule(
+        payload: z.input<typeof rfPlanningSchedulePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.rfPlanningOps.setRfPlanningSchedule(payload, siteId, h);
+    }
+
+    public async listRfPlanningExcludedAps(siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.rfPlanningOps.listRfPlanningExcludedAps(siteId, h);
+    }
+
+    public async addRfPlanningExcludedAps(apMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.addRfPlanningExcludedAps(apMacs, siteId, h);
+    }
+
+    public async removeRfPlanningExcludedAps(apMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.removeRfPlanningExcludedAps(apMacs, siteId, h);
+    }
+
+    public async startRfPlanning(strategy: 0 | 1, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.startRfPlanning(strategy, siteId, h);
+    }
+
+    public async startRrmOptimization(strategy: 0 | 1, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.startRrmOptimization(strategy, siteId, h);
+    }
+
+    public async cancelRfPlanning(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.cancelRfPlanning(siteId, h);
+    }
+
+    public async getRfPlanningDeployHistory(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.getRfPlanningDeployHistory(siteId, h);
+    }
+
+    public async listRfPlanningRecentHistory(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.listRfPlanningRecentHistory(siteId, h);
+    }
+
+    public async getRfPlanningHistoryTimeline(start: number, end: number, type: 0 | 1, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.getRfPlanningHistoryTimeline(start, end, type, siteId, h);
+    }
+
+    public async listRfPlanningHistory(siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.rfPlanningOps.listRfPlanningHistory(siteId, h);
+    }
+
+    public async listRfPlanningHistoryByTime(start: number, end: number, siteId?: string, h?: CustomHeaders): Promise<unknown[]> {
+        return await this.rfPlanningOps.listRfPlanningHistoryByTime(start, end, siteId, h);
+    }
+
+    public async getRfPlanningHistory(historyId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.getRfPlanningHistory(historyId, siteId, h);
+    }
+
+    public async applyRfPlanningHistory(historyId: string, appliedConfig: 1 | 2, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.applyRfPlanningHistory(historyId, appliedConfig, siteId, h);
+    }
+
+    public async deleteRfPlanningHistory(historyId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.deleteRfPlanningHistory(historyId, siteId, h);
+    }
+
+    public async deleteRfPlanningHistories(historyIds: string[], start: number, end: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.deleteRfPlanningHistories(historyIds, start, end, siteId, h);
+    }
+
+    public async exportRfPlanningHistory(
+        filter: { start: number; end: number; historyIds?: string[] },
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<RfPlanningExportFile[]> {
+        return await this.rfPlanningOps.exportRfPlanningHistory(filter, siteId, h);
+    }
+
+    public async getWlanOptimizationStatus(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.getWlanOptimizationStatus(siteId, h);
+    }
+
+    public async getWlanOptimizationDashboard(start: number, end: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.getWlanOptimizationDashboard(start, end, siteId, h);
+    }
+
+    public async getWlanOptimizationDashboardHistory(start: number, end: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.getWlanOptimizationDashboardHistory(start, end, siteId, h);
+    }
+
+    public async setRoamingSetting(payload: z.input<typeof schemas.siteRoamingSettingSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.setRoamingSetting(payload, siteId, h);
+    }
+
+    public async setMeshSetting(payload: z.input<typeof schemas.siteMeshSettingSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.rfPlanningOps.setMeshSetting(payload, siteId, h);
+    }
+
+    public async setBandSteeringSetting(
+        payload: z.input<typeof schemas.siteBandSteeringSettingSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.rfPlanningOps.setBandSteeringSetting(payload, siteId, h);
+    }
+
+    public async setBeaconControlSetting(
+        payload: z.input<typeof schemas.siteBeaconControlSettingSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.rfPlanningOps.setBeaconControlSetting(payload, siteId, h);
     }
 
     // ---- Interference detection and spectral scan (InterferenceOperations) ----

@@ -476,6 +476,27 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `setPortalLogoutSetting` | Change the domain of the captive portal logout URL. | `profiles:rw` |
 | `setIntelliRecoverSetting` | Turn automatic intelli-recover (PoE cycling of unreachable devices) on or off and set its intervals. | `profiles:rw` |
 
+#### WLAN optimization and radio settings
+
+WLAN optimization (RF planning) and RRM change AP channels, widths and power; previews show the current config, exclusions and run status first.
+
+| Tool | Description | Category |
+| --- | --- | --- |
+| `setRoamingSetting` | Change fast, AI and non-stick roaming; partial changes are merged over the current values. | `wireless-radio:rw` |
+| `setMeshSetting` | Change mesh, auto failover, connectivity detection and full-sector DFS; warns when mesh is turned off. | `wireless-radio:rw` |
+| `setBandSteeringSetting` | Set band steering for multi-band SSIDs: disabled, prefer 5/6 GHz or balance. | `wireless-radio:rw` |
+| `setBeaconControlSetting` | Change beacon interval, DTIM, RTS/fragmentation thresholds, probe responses and airtime fairness per band. | `wireless-radio:rw` |
+| `setRrmSetting` | Turn automatic WLAN optimization (RRM) on or off, optionally inside or outside a time range. | `wireless-radio:rw` |
+| `setRfPlanningConfig` | Choose what a WLAN optimization run deploys (channel, width, band, power), automatic or custom. | `wireless-radio:rw` |
+| `setRfPlanningSchedule` | Schedule WLAN optimization daily, weekly or monthly, or turn the schedule off. | `wireless-radio:rw` |
+| `addRfPlanningExcludedAps` | Keep the listed APs out of WLAN optimization. | `wireless-radio:rw` |
+| `removeRfPlanningExcludedAps` | Include excluded APs in WLAN optimization again. | `wireless-radio:rw` |
+| `startRfPlanning` | Start a WLAN optimization run; APs scan, then change channel, width and power. Refused while a run is in progress. | `wireless-radio:rw` |
+| `startRrmOptimization` | Start an automatic WLAN optimization (RRM) run now on the RRM-capable APs. | `wireless-radio:rw` |
+| `cancelRfPlanning` | Cancel the WLAN optimization run in progress. | `wireless-radio:rw` |
+| `applyRfPlanningHistory` | Deploy a run's recommended config, or restore the config it replaced; verified on the run's current config. | `wireless-radio:rw` |
+| `deleteRfPlanningHistory` | Delete WLAN optimization runs by id; no AP changes. | `wireless-radio:rw` |
+
 #### Sites
 
 | Tool | Description | Category |
@@ -894,6 +915,19 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `getSshSetting` | Gets SSH settings for a site. |
 | `listTimeRangeProfiles` | Lists time range profiles. |
 | `getRateLimitProfiles` | Gets the list of available rate limit profiles for bandwidth control. |
+| `getRrmSetting` | Gets the automatic WLAN optimization (RRM) setting: mode and optional time range. |
+| `listRrmIncompatibleAps` | Lists APs that cannot take part in automatic WLAN optimization. |
+| `listRfPlanningExcludedAps` | Lists APs excluded from WLAN optimization (RF planning). |
+| `getRfPlanningDeployHistory` | Tells whether WLAN optimization was ever deployed in the site (`firstDeploy`). |
+| `listRfPlanningRecentHistory` | Lists the last 20 WLAN optimization runs with their quality index before and after. |
+| `getRfPlanningHistoryTimeline` | Counts WLAN optimization runs per hour or per day in a window (epoch ms). |
+| `listRfPlanningHistory` | Lists every WLAN optimization run with what it deployed, its result and which config is current. |
+| `listRfPlanningHistoryByTime` | Lists WLAN optimization runs in a window (epoch ms). |
+| `getRfPlanningHistory` | Gets one WLAN optimization run: original and recommended channel, width, power and band per AP radio. |
+| `exportRfPlanningHistory` | Exports WLAN optimization runs as CSV text, one file per run (the controller sends a ZIP). |
+| `getWlanOptimizationStatus` | Gets the automatic WLAN optimization (RRM) dashboard status. |
+| `getWlanOptimizationDashboard` | Gets the RRM dashboard per band: co-channel interference, AP density, APs without data (window of at most 24 hours). |
+| `getWlanOptimizationDashboardHistory` | Gets the RRM dashboard history timeline (window of at most 24 hours). |
 ### Firewall & ACL
 
 | Tool                          | Description                                                                              |
