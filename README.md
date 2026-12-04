@@ -621,6 +621,7 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `testWebhook` | Send a test event to webhook URLs and return the delivery status. | `controller:rw` |
 | `sendTestMail` | Send a test email through an SMTP server. | `controller:rw` |
 | `checkControllerUpdate` | Check TP-Link for a newer controller version; nothing is installed. | `controller:rw` |
+| `setLicenseAutoActive` | Turn automatic license activation for new devices on or off. | `controller:rw` |
 
 #### Dashboard tabs
 
@@ -947,7 +948,7 @@ Device inventory, per-device detail (switches, gateways, APs), firmware, cable t
 WAN/LAN configuration, SSIDs, WLAN groups, routing, NAT, DHCP, DNS, firewall settings, bandwidth control, and related network services.
 
 <details>
-<summary>Read tools (68)</summary>
+<summary>Read tools (81)</summary>
 
 | Tool | Description |
 |---|---|
@@ -970,6 +971,19 @@ WAN/LAN configuration, SSIDs, WLAN groups, routing, NAT, DHCP, DNS, firewall set
 | `getPortForwardingStatus` | Gets port forwarding status and rules. Required: `type` (`user` or `upnp`). Optional pagination: `page` (default 1), `pageSize` (default 10). |
 | `getLanNetworkList` | [DEPRECATED] Use `getLanNetworkListV2` instead. This tool aggregates all pages; getLanNetworkListV2 is explicitly paginated. |
 | `getLanNetworkListV2` | Get the LAN network list using the v2 API, with richer VLAN and DHCP data (paginated). |
+| `getLanNetworkListV3` | List LAN networks with full settings from the v3 route (paginated). |
+| `listVlanPurposeNetworks` | List VLAN-only networks (paginated). |
+| `listNetworkVlanDevices` | List the devices that carry a network's VLAN. Requires `networkId`, `vlan`. |
+| `listNetworkVlanPorts` | List, per switch, the ports and clients on a network's VLAN (paginated). Requires `networkId`, `vlan`. |
+| `listNetworkVlanSsids` | List the SSIDs that use a network's VLAN (paginated). Requires `networkId`, `vlan`. |
+| `getNetworkVlanDeviceSupportPorts` | Show which device ports can carry a network's VLAN. Requires `networkId`, `vlan`. |
+| `listDhcpServerDevices` | List devices that can serve DHCP for a network, with their capabilities (paginated). |
+| `listNetworkClients` | List clients that can be chosen in network settings (paginated). |
+| `getNetworkProcess` | Get the delivery state of a LAN network change (`brief` for the state only). Requires `networkId`. |
+| `getNetworkDhcpServerCapabilities` | Show what a network's DHCP server can report. Requires `networkId`. |
+| `getNetworkDhcpServerInfo` | Get a network's DHCP pool and free address count. Requires `networkId`. |
+| `listLanSwitchSettings` | List, per switch, the ports using each port profile (paginated). |
+| `listIsolationInterfaces` | List LAN network interfaces with their isolation state. |
 | `getInterfaceLanNetwork` | Gets interface-level LAN network bindings. Optional type filter (0=WAN, 1=LAN). |
 | `getInterfaceLanNetworkV2` | Get interface-level LAN network bindings (v2 API). Returns richer per-interface VLAN and network data. |
 | `getLanProfileList` | Gets the list of LAN profiles configured in a site. |
@@ -1435,7 +1449,7 @@ Site-level and global event, alert, and audit logs.
 Controller-level settings: certificates, ports, data retention, telemetry, and global dashboard.
 
 <details>
-<summary>Read tools (14)</summary>
+<summary>Read tools (16)</summary>
 
 | Tool | Description |
 |---|---|
@@ -1447,6 +1461,8 @@ Controller-level settings: certificates, ports, data retention, telemetry, and g
 | `getGlobalDashboardOverview` | Get global controller dashboard overview without client data. |
 | `getPortalPort` | Get portal port configuration for the controller web interface. |
 | `getClientRecognition` | Show whether client recognition is on. |
+| `getLicenseAutoActive` | Show whether licenses are activated on new devices automatically. |
+| `getAvailableLicenseCount` | Get unused licenses for one device category. Requires `category`. |
 | `getClientDetailInformation` | Show the client recognition, health, history and data trend switches. |
 | `getControllerDstInfo` | Get the controller daylight saving time state. |
 | `getSiteDstInfo` | Get the daylight saving time state of a site. |

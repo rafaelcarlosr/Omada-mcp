@@ -49,6 +49,7 @@ import {
     type controllerRetentionPayloadSchema,
     type dataRetentionPayloadSchema,
     type generalSettingsPayloadSchema,
+    type licenseCategorySchema,
     type radiusProxyPayloadSchema,
     type remoteLoggingPayloadSchema,
     type webhookCreatePayloadSchema,
@@ -75,6 +76,7 @@ import { GlobalSecurityOperations } from './globalSecurity.js';
 import { type authSurveyPayloadSchema, HotspotAdminOperations, type secondsRangeSchema, type VoucherGroupQuery } from './hotspotAdmin.js';
 import { InsightOperations, type SiteThreatListOptions } from './insight.js';
 import { type batchInterferenceDetectionSchema, InterferenceOperations, type interferenceChecksSchema } from './interference.js';
+import { type isolationFilterSchema, LanNetworkViewOperations, type lanPageQuerySchema } from './lanNetworkViews.js';
 import { LanServiceOperations, type lanMulticastPayloadSchema } from './lanServices.js';
 import { LogOperations, type LogQueryOptions } from './log.js';
 import { LogAdminOperations, type logNotificationBodySchema, type logSelectionSchema } from './logAdmin.js';
@@ -203,6 +205,7 @@ export class OmadaClient {
     private readonly switchRoutingOps: SwitchRoutingOperations;
     private readonly deviceStatsOps: DeviceStatsOperations;
     private readonly deviceExtrasOps: DeviceExtrasOperations;
+    private readonly lanNetworkViewOps: LanNetworkViewOperations;
     private readonly profileOps: ProfileOperations;
     private readonly siteServiceOps: SiteServiceOperations;
     private readonly wirelessOps: WirelessOperations;
@@ -276,6 +279,7 @@ export class OmadaClient {
         this.switchRoutingOps = new SwitchRoutingOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.deviceStatsOps = new DeviceStatsOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.deviceExtrasOps = new DeviceExtrasOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.lanNetworkViewOps = new LanNetworkViewOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.profileOps = new ProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.siteServiceOps = new SiteServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.wirelessOps = new WirelessOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -5641,5 +5645,79 @@ export class OmadaClient {
     }
     public async getFirmwareCheckTask(taskId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.deviceExtrasOps.getFirmwareCheckTask(taskId, siteId, h);
+    }
+
+    // ---- Licenses (ControllerSettingOperations) ----
+    public async getLicenseAutoActive(h?: CustomHeaders): Promise<unknown> {
+        return await this.controllerSettingOps.getLicenseAutoActive(h);
+    }
+    public async setLicenseAutoActive(autoActive: boolean, h?: CustomHeaders): Promise<unknown> {
+        return await this.controllerSettingOps.setLicenseAutoActive(autoActive, h);
+    }
+    public async getAvailableLicenseCount(category: z.input<typeof licenseCategorySchema>, h?: CustomHeaders): Promise<unknown> {
+        return await this.controllerSettingOps.getAvailableLicenseCount(category, h);
+    }
+
+    // ---- LAN network views (LanNetworkViewOperations) ----
+    public async listVlanPurposeNetworks(query: z.input<typeof lanPageQuerySchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.listVlanPurposeNetworks(query, siteId, h);
+    }
+    public async listNetworkVlanDevices(networkId: string, vlan: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.listNetworkVlanDevices(networkId, vlan, siteId, h);
+    }
+    public async listNetworkVlanPorts(
+        networkId: string,
+        vlan: number,
+        page: number,
+        pageSize: number,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.lanNetworkViewOps.listNetworkVlanPorts(networkId, vlan, page, pageSize, siteId, h);
+    }
+    public async listNetworkVlanSsids(
+        networkId: string,
+        vlan: number,
+        page: number,
+        pageSize: number,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.lanNetworkViewOps.listNetworkVlanSsids(networkId, vlan, page, pageSize, siteId, h);
+    }
+    public async getNetworkVlanDeviceSupportPorts(networkId: string, vlan: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.getNetworkVlanDeviceSupportPorts(networkId, vlan, siteId, h);
+    }
+    public async listDhcpServerDevices(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.listDhcpServerDevices(page, pageSize, siteId, h);
+    }
+    public async listNetworkClients(query: z.input<typeof lanPageQuerySchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.listNetworkClients(query, siteId, h);
+    }
+    public async getNetworkBriefProcess(networkId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.getNetworkBriefProcess(networkId, siteId, h);
+    }
+    public async getNetworkProcess(networkId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.getNetworkProcess(networkId, siteId, h);
+    }
+    public async getNetworkDhcpServerCapabilities(networkId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.getNetworkDhcpServerCapabilities(networkId, siteId, h);
+    }
+    public async getNetworkDhcpServerInfo(networkId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.getNetworkDhcpServerInfo(networkId, siteId, h);
+    }
+    public async listLanSwitchSettings(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.listLanSwitchSettings(page, pageSize, siteId, h);
+    }
+    public async listIsolationInterfaces(
+        isolationFilter?: z.input<typeof isolationFilterSchema>,
+        searchKey?: string,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.lanNetworkViewOps.listIsolationInterfaces(isolationFilter, searchKey, siteId, h);
+    }
+    public async listLanNetworksV3(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.lanNetworkViewOps.listLanNetworksV3(page, pageSize, siteId, h);
     }
 }

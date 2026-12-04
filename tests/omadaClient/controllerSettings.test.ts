@@ -163,6 +163,25 @@ describe('omadaClient/controllerSettings', () => {
         expect(request.request).toHaveBeenLastCalledWith({ url: '/openapi/v1/cid/sites/site-1/dst-info', method: 'GET' }, true, undefined);
     });
 
+    it('reads and sets license auto-activation and reads available licenses (00-all.json only)', async () => {
+        const all = JSON.parse(readFileSync(new URL('../../docs/openapi/00-all.json', import.meta.url), 'utf8')).paths as Record<
+            string,
+            Record<string, unknown>
+        >;
+        expect(all['/openapi/v1/{omadacId}/license/auto-active']?.get).toBeTruthy();
+        expect(all['/openapi/v1/{omadacId}/license/auto-active']?.post).toBeTruthy();
+        expect(all['/openapi/v1/{omadacId}/licenses/available-license']?.get).toBeTruthy();
+        await operations.getLicenseAutoActive();
+        await operations.setLicenseAutoActive(true);
+        await operations.getAvailableLicenseCount('l3Switch');
+        expect(request.request.mock.calls.map((call) => call[0])).toEqual([
+            { url: '/openapi/v1/cid/license/auto-active', method: 'GET' },
+            { url: '/openapi/v1/cid/license/auto-active', method: 'POST', data: { autoActive: true } },
+            { url: '/openapi/v1/cid/licenses/available-license', method: 'GET', params: { category: 'l3Switch' } },
+        ]);
+        await expect(operations.getAvailableLicenseCount('switch' as never)).rejects.toThrow();
+    });
+
     it('rejects invalid input before sending', async () => {
         await expect(operations.deleteWebhook(' ')).rejects.toThrow('An identifier is required.');
         await expect(operations.setClientActiveTimeout({ clientActiveTimeoutMin: 20 })).rejects.toThrow();
