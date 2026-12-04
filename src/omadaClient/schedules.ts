@@ -29,6 +29,16 @@ export const upgradeOccurrenceSchema = z
  * A firmware upgrade schedule: type 0 runs once at nextExecuteTime (epoch milliseconds, in the future), type 1 repeats
  * at occurrenceTime. 6.3 refuses a past time (-34551) and a one-time schedule without nextExecuteTime (-1001).
  */
+/** A reboot schedule: daily, weekly or monthly at a time. 6.3 refuses an empty device list (-1) and a duplicate name (-33006). */
+export const rebootSchedulePayloadSchema = z
+    .object({
+        name: z.string().trim().min(1).max(128),
+        status: z.boolean(),
+        deviceMacs: z.array(macSchema).min(1),
+        time: upgradeOccurrenceSchema,
+    })
+    .strict();
+
 export const upgradeSchedulePayloadSchema = z
     .object({
         name: z.string().regex(/^[^ ]$|^[^ ].{0,126}[^ ]$/, 'Names are 1-128 characters with no leading or trailing space.'),

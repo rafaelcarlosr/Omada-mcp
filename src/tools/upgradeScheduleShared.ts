@@ -21,7 +21,7 @@ export const upgradeScheduleFields = {
 type Payload = z.input<typeof upgradeSchedulePayloadSchema>;
 
 /** 6.3 omits result for an empty list, which the request layer returns as {}. */
-function emptyAsList(value: unknown): unknown {
+export function emptyAsList(value: unknown): unknown {
     return value === undefined || value === null || (typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0)
         ? []
         : value;
