@@ -133,6 +133,13 @@ import { SiteTemplateOperations, type siteTemplateCreateSchema } from './siteTem
 import { type healthRangeSchema, SwitchOperations, type switchGeneralSettingsSchema } from './switches.js';
 import { type SwitchPortChange, SwitchPortOperations, type SwitchPortPatch } from './switchPorts.js';
 import {
+    type createVlansPayloadSchema,
+    type nativeNetworkSwitchQuerySchema,
+    type networkSwitchQuerySchema,
+    SwitchProfileOperations,
+    type switchProfilePayloadSchema,
+} from './switchProfiles.js';
+import {
     SwitchQosOperations,
     type switchQosDscpMappingPayloadSchema,
     type switchQosModePayloadSchema,
@@ -219,6 +226,7 @@ export class OmadaClient {
     private readonly siteStatusOps: SiteStatusOperations;
     private readonly intelliRecoverOps: IntelliRecoverOperations;
     private readonly dhcpFileOps: DhcpReservationFileOperations;
+    private readonly switchProfileOps: SwitchProfileOperations;
     private readonly topologyOps: TopologyOperations;
     private readonly serviceSettingOps: ServiceSettingOperations;
     private readonly lanServiceOps: LanServiceOperations;
@@ -297,6 +305,7 @@ export class OmadaClient {
         this.siteStatusOps = new SiteStatusOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.intelliRecoverOps = new IntelliRecoverOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.dhcpFileOps = new DhcpReservationFileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.switchProfileOps = new SwitchProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.topologyOps = new TopologyOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.serviceSettingOps = new ServiceSettingOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.lanServiceOps = new LanServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -4291,6 +4300,41 @@ export class OmadaClient {
     }
     public async deleteRebootSchedule(scheduleId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.portalOps.deleteRebootSchedule(scheduleId, siteId, h);
+    }
+
+    // ---- Switch profiles (v2), batch VLANs and isolation (SwitchProfileOperations) ----
+    public async listSwitchProfiles(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchProfileOps.listSwitchProfiles(page, pageSize, siteId, h);
+    }
+    public async createSwitchProfile(payload: z.input<typeof switchProfilePayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchProfileOps.createSwitchProfile(payload, siteId, h);
+    }
+    public async updateSwitchProfile(
+        profileId: string,
+        payload: z.input<typeof switchProfilePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchProfileOps.updateSwitchProfile(profileId, payload, siteId, h);
+    }
+    public async deleteSwitchProfile(profileId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchProfileOps.deleteSwitchProfile(profileId, siteId, h);
+    }
+    public async createVlanNetworks(payload: z.input<typeof createVlansPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchProfileOps.createVlanNetworks(payload, siteId, h);
+    }
+    public async setNetworkIsolation(networkIds: string[], isolation: boolean, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchProfileOps.setNetworkIsolation(networkIds, isolation, siteId, h);
+    }
+    public async listNetworkSwitches(query: z.input<typeof networkSwitchQuerySchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.switchProfileOps.listNetworkSwitches(query, siteId, h);
+    }
+    public async listNativeNetworkSwitches(
+        query: z.input<typeof nativeNetworkSwitchQuerySchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchProfileOps.listNativeNetworkSwitches(query, siteId, h);
     }
 
     // ---- DHCP reservation files (DhcpReservationFileOperations) ----

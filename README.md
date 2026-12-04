@@ -228,6 +228,11 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `updateMdnsRule` | Replace an existing mDNS rule, e.g. to enable/disable it or change which networks are bridged. | `network-services:rw` |
 | `deleteMdnsRule` | Delete an mDNS rule by ID. Cross-VLAN service discovery it provided stops. | `network-services:rw` |
 | `createLanProfile` | Create a switch port profile (native VLAN, tagged VLANs, isolation, PoE, STP). Assign it to ports with setSwitchPorts. | `network-lan:rw` |
+| `createSwitchProfile` | Create a switch port profile (v2); network fields need vlanConfigEnable. Preview by default, readback verified. | `network-lan:rw` |
+| `updateSwitchProfile` | Change a custom switch port profile (v2), keeping the fields left out; built-in profiles are refused. | `network-lan:rw` |
+| `deleteSwitchProfile` | Delete a custom switch port profile (v2); built-in profiles are refused. | `network-lan:rw` |
+| `createVlanNetworks` | Create one VLAN-only network per VLAN in a list (2-4094, at most 100), refusing VLANs already in use. | `network-lan:rw` |
+| `setNetworkIsolation` | Isolate LAN networks from the other networks, or lift it, for several networks at once. | `network-lan:rw` |
 | `updateLanProfile` | Replace an existing switch port profile. Every port using the profile is re-provisioned and may briefly lose connectivity. | `network-lan:rw` |
 | `deleteLanProfile` | Delete a custom switch port profile. System profiles are refused. | `network-lan:rw` |
 | `createWlanGroup` | Create a WLAN group (a set of SSIDs that APs can be assigned to with setApConfig configType wlan-group; UniFi AP groups). | `wireless-ssid:rw` |
@@ -972,7 +977,7 @@ Device inventory, per-device detail (switches, gateways, APs), firmware, cable t
 WAN/LAN configuration, SSIDs, WLAN groups, routing, NAT, DHCP, DNS, firewall settings, bandwidth control, and related network services.
 
 <details>
-<summary>Read tools (89)</summary>
+<summary>Read tools (92)</summary>
 
 | Tool | Description |
 |---|---|
@@ -1013,6 +1018,9 @@ WAN/LAN configuration, SSIDs, WLAN groups, routing, NAT, DHCP, DNS, firewall set
 | `getInterfaceLanNetwork` | Gets interface-level LAN network bindings. Optional type filter (0=WAN, 1=LAN). |
 | `getInterfaceLanNetworkV2` | Get interface-level LAN network bindings (v2 API). Returns richer per-interface VLAN and network data. |
 | `getLanProfileList` | Gets the list of LAN profiles configured in a site. |
+| `listSwitchProfiles` | List switch port profiles (v2) one page at a time, with their networks, PoE, 802.1X, isolation, bandwidth and spanning tree settings. |
+| `listNetworkSwitches` | List the switches that carry the given LAN networks. |
+| `listNativeNetworkSwitches` | List the switches whose port profiles use the given networks as native network. |
 | `getApLoadBalance` | [DEPRECATED] Use `getSitesApsLoadBalance` instead. Same endpoint, retained for backward compatibility. getSitesApsLoadBalance is the canonical tool name. |
 | `getApOfdmaConfig` | [DEPRECATED] Use `getSitesApsOfdma` instead. Same endpoint, retained for backward compatibility. getSitesApsOfdma is the canonical tool name. |
 | `getMulticastRateLimit` | Get multicast rate limit settings for a site. |
