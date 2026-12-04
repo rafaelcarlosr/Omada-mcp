@@ -458,6 +458,9 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `createUpgradeSchedule` | Create a one-time or repeating firmware upgrade schedule; warns when enabled. | `schedules:rw` |
 | `updateUpgradeSchedule` | Replace a firmware upgrade schedule. | `schedules:rw` |
 | `deleteUpgradeSchedule` | Delete a firmware upgrade schedule. | `schedules:rw` |
+| `createRebootSchedule` | Create a daily, weekly or monthly reboot schedule; warns when enabled. | `schedules:rw` |
+| `updateRebootSchedule` | Replace a reboot schedule. | `schedules:rw` |
+| `deleteRebootSchedule` | Delete a reboot schedule. | `schedules:rw` |
 
 #### Profiles
 
@@ -619,6 +622,8 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | Tool                         | Description                                                                  |
 | ---------------------------- | ---------------------------------------------------------------------------- |
 | `listSites` | Lists all sites configured on the controller. |
+| `getDisasterMode` | Gets the Japan disaster mode status of the site. |
+| `getSiteSettingUsage` | Shows which features the site has configured (virtual WAN, VPNs, QoS, IPS/IDS, IP-MAC binding...), one boolean each. |
 | `getSiteCapacity` | Get site capacity settings including maximum device and client counts. |
 | `listSiteTags` | List the site tags with their IDs. |
 | `listScenarios` | List site scenarios and whether each is built in. |
@@ -671,6 +676,7 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | Tool                   | Description                                                                       |
 | ---------------------- | --------------------------------------------------------------------------------- |
 | `listDevices` | Lists provisioned devices for a given site. |
+| `listIotTransmitPower` | Lists IoT-capable devices with their broadcast transmit power (paginated). |
 | `getDeviceStatistics` | Get 5-minute, hourly or daily statistics samples of an AP, gateway, switch or OLT. Requires `deviceMac`, `deviceType`, `granularity`, `start`, `end`, `attrs`. |
 | `getDeviceTimeline` | Get the online intervals of one device between `start` and `end` (epoch seconds). Requires `deviceMac`. |
 | `checkDeviceMacType` | Check whether a MAC is a device in the site and its type. Requires `deviceMac`. |
@@ -721,6 +727,8 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `getSwitchesHealthTimeline` | Get the health score timeline of several switches. Requires `switchMacs`, `start`, `end`. |
 | `getSwitchPortLayouts` | Get the front-panel port layout of switch models with a non-standard layout (controller-wide). |
 | `listCliConfigs` | List switch CLI configurations of one type (site, device or model CLI), paginated. Requires `cliType`. |
+| `listPoePorts` | Lists the PoE-capable devices of the site with their PoE port IDs. |
+| `getSwitchSupport` | Shows whether the site has L2 switches and enterprise switches. |
 | `getCliConfig` | Get one switch CLI configuration with its commands. Requires `cliType`, `configId`. |
 | `listCliDevices` | List switches a CLI configuration can target (or, with `forImport`, import variables from). |
 | `listCliModels` | List switch models a model CLI can target. |
@@ -862,6 +870,8 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | Tool                          | Description                                                                 |
 | ----------------------------- | --------------------------------------------------------------------------- |
 | `getInternetInfo` | Gets internet configuration information for a site. |
+| `getAvailableWanPorts` | Lists the WAN ports a gateway feature can use. Requires `function`. |
+| `listAvailableVirtualWans` | Lists the WAN ports a virtual WAN can be created on. |
 | `getInternet` | [DEPRECATED] Use `getInternetInfo` instead. Gets full WAN/Internet configuration for the site gateway. |
 | `getInternetBasicPortInfo` | Gets WAN port summary/basic info for the site gateway. |
 | `getInternetLoadBalance` | Gets WAN load balancing configuration (failover/load balance). |
@@ -975,6 +985,7 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `setFirewallSetting` | Changes only the listed firewall settings (timeouts, broadcast ping, redirects, SYN cookies), validated against the official schema; previews by default and verifies by readback. |
 | `setAclConfigTypeSetting` | Sets the gateway ACL mode (`through profiles` or `custom`); previews by default, skips no-op writes and verifies by readback. |
 | `getVpnSettings` | Gets VPN settings for a site. |
+| `listRemoteSites` | Lists the remote sites a site-to-site VPN of this site can reach. |
 | `listSiteToSiteVpns` | Lists site-to-site VPN configurations. |
 | `listPortForwardingRules` | [DEPRECATED] Use `getPortForwardingList` instead. Lists NAT port forwarding rules. |
 | `listOsgAcls` | Lists gateway (OSG) ACL rules. |
@@ -1141,6 +1152,7 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `listReportTabs` | Network report tabs with their card groups. |
 | `getReportTab` | One network report tab. |
 | `getChannels` | Gets channel distribution and utilization across all APs. |
+| `getSite6gApExists` | Shows whether the site has an AP with a 6 GHz radio. |
 | `getInterference` | Gets top RF interference sources detected by APs. |
 | `getGridDashboardTunnelStats` | Gets VPN tunnel statistics. Required: `type` (integer: `0` = Server, `1` = Client). |
 | `getGridDashboardIpsecTunnelStats` | Gets IPsec tunnel statistics.                                 |
@@ -1155,6 +1167,7 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `getRogueAps` | Gets rogue access points detected in a site. |
 | `getVpnTunnelStats` | Gets VPN tunnel statistics for a site. |
 | `listAnomalyIncidents` | Incidents (detected anomalies) over a period, with counts by status and level (paginated, epoch ms). |
+| `getExperienceIndex` | Gets the last wireless experience index scan of the site. |
 | `getAnomalyIncident` | One incident with its object, timeline and suggestions. |
 | `getUnresolvedIncidentCount` | Number of active incidents. |
 | `getAnomalyStatistics` | Incident counts over a period by status, category and level. |

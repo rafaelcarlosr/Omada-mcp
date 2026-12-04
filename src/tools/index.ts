@@ -70,6 +70,7 @@ import { registerCreatePpskProfileTool } from './createPpskProfile.js';
 import { registerCreateRadiusProfileTool } from './createRadiusProfile.js';
 import { registerCreateRadiusUserTool } from './createRadiusUser.js';
 import { registerCreateRateLimitProfileTool } from './createRateLimitProfile.js';
+import { registerCreateRebootScheduleTool } from './createRebootSchedule.js';
 import { registerCreateReportTabTool } from './createReportTab.js';
 import { registerCreateRoleTool } from './createRole.js';
 import { registerCreateSamlIdpTool } from './createSamlIdp.js';
@@ -156,6 +157,7 @@ import { registerDeletePpskProfileTool } from './deletePpskProfile.js';
 import { registerDeleteRadiusProfileTool } from './deleteRadiusProfile.js';
 import { registerDeleteRadiusUserTool } from './deleteRadiusUser.js';
 import { registerDeleteRateLimitProfileTool } from './deleteRateLimitProfile.js';
+import { registerDeleteRebootScheduleTool } from './deleteRebootSchedule.js';
 import { registerDeleteReportTabsTool } from './deleteReportTabs.js';
 import { registerDeleteRfPlanningHistoryTool } from './deleteRfPlanningHistory.js';
 import { registerDeleteRoleTool } from './deleteRole.js';
@@ -266,6 +268,7 @@ import { registerGetAuditLogsForGlobalTool } from './getAuditLogsForGlobal.js';
 import { registerGetAuthSurveyTool } from './getAuthSurvey.js';
 import { registerGetAvailableLicenseCountTool } from './getAvailableLicenseCount.js';
 import { registerGetAvailableRolesTool } from './getAvailableRoles.js';
+import { registerGetAvailableWanPortsTool } from './getAvailableWanPorts.js';
 import { registerGetBackupFileListTool } from './getBackupFileList.js';
 import { registerGetBackupResultTool } from './getBackupResult.js';
 import { registerGetBackupScheduleTool } from './getBackupSchedule.js';
@@ -344,6 +347,7 @@ import { registerGetDhcpReservationGridTool } from './getDhcpReservationGrid.js'
 import { registerGetDhcpSnoopingBindingsTool } from './getDhcpSnoopingBindings.js';
 import { registerGetDhcpSnoopingStatusTool } from './getDhcpSnoopingStatus.js';
 import { registerGetDisableNatListTool } from './getDisableNatList.js';
+import { registerGetDisasterModeTool } from './getDisasterMode.js';
 import { registerGetDnsCacheDataListTool } from './getDnsCacheDataList.js';
 import { registerGetDnsCacheSettingTool } from './getDnsCacheSetting.js';
 import { registerGetDnsProxyTool } from './getDnsProxy.js';
@@ -353,6 +357,7 @@ import { registerGetDscpConfigTool } from './getDscpConfig.js';
 import { registerGetEapDot1xSettingTool } from './getEapDot1xSetting.js';
 import { registerGetEoGreTunnelConfigTool } from './getEoGreTunnelConfig.js';
 import { registerGetExperienceImprovementTool } from './getExperienceImprovement.js';
+import { registerGetExperienceIndexTool } from './getExperienceIndex.js';
 import { registerGetFailedUpgradeFirmwareTool } from './getFailedUpgradeFirmware.js';
 import { registerGetFirewallSettingTool } from './getFirewallSetting.js';
 import { registerGetFirmwareCheckTaskTool } from './getFirmwareCheckTask.js';
@@ -518,6 +523,7 @@ import { registerGetSecurityOverviewTool } from './getSecurityOverview.js';
 import { registerGetServiceProfileTool } from './getServiceProfile.js';
 import { registerGetServiceTypeSummaryTool } from './getServiceTypeSummary.js';
 import { registerGetSessionLimitTool } from './getSessionLimit.js';
+import { registerGetSite6gApExistsTool } from './getSite6gApExists.js';
 import { registerGetSiteBackupFileListTool } from './getSiteBackupFileList.js';
 import { registerGetSiteBackupResultTool } from './getSiteBackupResult.js';
 import { registerGetSiteCapacityTool } from './getSiteCapacity.js';
@@ -531,6 +537,7 @@ import { registerGetSiteMailServerTool } from './getSiteMailServer.js';
 import { registerGetSiteNtpStatusTool } from './getSiteNtpStatus.js';
 import { registerGetSiteOverridesTool } from './getSiteOverrides.js';
 import { registerGetSiteRememberSettingTool } from './getSiteRememberSetting.js';
+import { registerGetSiteSettingUsageTool } from './getSiteSettingUsage.js';
 import { registerGetSiteSpecificationTool } from './getSiteSpecification.js';
 import { registerGetSitesApsAvailableChannelTool } from './getSitesApsAvailableChannel.js';
 import { registerGetSitesApsBridgeTool } from './getSitesApsBridge.js';
@@ -597,6 +604,7 @@ import { registerGetSwitchStackDetailTool } from './getSwitchStackDetail.js';
 import { registerGetSwitchStatisticsTool } from './getSwitchStatistics.js';
 import { registerGetSwitchStatisticsChartTool } from './getSwitchStatisticsChart.js';
 import { registerGetSwitchStpInstanceDetailTool } from './getSwitchStpInstanceDetail.js';
+import { registerGetSwitchSupportTool } from './getSwitchSupport.js';
 import { registerGetSwitchVlanInterfaceTool } from './getSwitchVlanInterface.js';
 import { registerGetSyslogConfigTool } from './getSyslogConfig.js';
 import { registerGetThreatCategoryCountsTool } from './getThreatCategoryCounts.js';
@@ -684,6 +692,7 @@ import { registerListApWifiInterferenceTool } from './listApWifiInterference.js'
 import { registerListArpDetectionSwitchesTool } from './listArpDetectionSwitches.js';
 import { registerListArpDetectionsTool } from './listArpDetections.js';
 import { registerListAuthSurveysTool } from './listAuthSurveys.js';
+import { registerListAvailableVirtualWansTool } from './listAvailableVirtualWans.js';
 import { registerListBlockedAppsTool } from './listBlockedApps.js';
 import { registerListBlockedCountriesTool } from './listBlockedCountries.js';
 import { registerListBridgeGroupDevicesTool } from './listBridgeGroupDevices.js';
@@ -732,6 +741,7 @@ import { registerListInterferenceDetectionHistoryApsTool } from './listInterfere
 import { registerListInterferenceDetectionHistoryInterferenceTool } from './listInterferenceDetectionHistoryInterference.js';
 import { registerListInterferenceDetectionHistoryWifiInterferenceTool } from './listInterferenceDetectionHistoryWifiInterference.js';
 import { registerListIotServersTool } from './listIotServers.js';
+import { registerListIotTransmitPowerTool } from './listIotTransmitPower.js';
 import { registerListIsolationInterfacesTool } from './listIsolationInterfaces.js';
 import { registerListLanMulticastsTool } from './listLanMulticasts.js';
 import { registerListLanSwitchSettingsTool } from './listLanSwitchSettings.js';
@@ -749,11 +759,13 @@ import { registerListOsgAclsTool } from './listOsgAcls.js';
 import { registerListOuiProfileSummariesTool } from './listOuiProfileSummaries.js';
 import { registerListPendingDevicesTool } from './listPendingDevices.js';
 import { registerListPlacedSitePositionsTool } from './listPlacedSitePositions.js';
+import { registerListPoePortsTool } from './listPoePorts.js';
 import { registerListPolicyRoutesTool } from './listPolicyRoutes.js';
 import { registerListPortalsWithLogoutTool } from './listPortalsWithLogout.js';
 import { registerListPortForwardingRulesTool } from './listPortForwardingRules.js';
 import { registerListRadiusProfilesTool } from './listRadiusProfiles.js';
 import { registerListRebootSchedulesTool } from './listRebootSchedules.js';
+import { registerListRemoteSitesTool } from './listRemoteSites.js';
 import { registerListReportTabsTool } from './listReportTabs.js';
 import { registerListRfPlanningExcludedApsTool } from './listRfPlanningExcludedAps.js';
 import { registerListRfPlanningHistoryTool } from './listRfPlanningHistory.js';
@@ -1052,6 +1064,7 @@ import { registerUpdatePpskProfileTool } from './updatePpskProfile.js';
 import { registerUpdateRadiusProfileTool } from './updateRadiusProfile.js';
 import { registerUpdateRadiusUserTool } from './updateRadiusUser.js';
 import { registerUpdateRateLimitProfileTool } from './updateRateLimitProfile.js';
+import { registerUpdateRebootScheduleTool } from './updateRebootSchedule.js';
 import { registerUpdateReportTabTool } from './updateReportTab.js';
 import { registerUpdateRoleTool } from './updateRole.js';
 import { registerUpdateSamlIdpTool } from './updateSamlIdp.js';
@@ -2095,6 +2108,19 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerDeleteWlanGroupTool, category: 'wireless-ssid', permission: 'write' },
     { fn: registerCreateSsidTool, category: 'wireless-ssid', permission: 'write' },
     { fn: registerDeleteSsidTool, category: 'wireless-ssid', permission: 'write' },
+    { fn: registerGetExperienceIndexTool, category: 'insights', permission: 'read' },
+    { fn: registerGetSiteSettingUsageTool, category: 'sites', permission: 'read' },
+    { fn: registerGetSwitchSupportTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerGetSite6gApExistsTool, category: 'wireless-radio', permission: 'read' },
+    { fn: registerListPoePortsTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerListRemoteSitesTool, category: 'vpn', permission: 'read' },
+    { fn: registerListAvailableVirtualWansTool, category: 'network-wan', permission: 'read' },
+    { fn: registerGetDisasterModeTool, category: 'sites', permission: 'read' },
+    { fn: registerGetAvailableWanPortsTool, category: 'network-wan', permission: 'read' },
+    { fn: registerListIotTransmitPowerTool, category: 'devices-general', permission: 'read' },
+    { fn: registerCreateRebootScheduleTool, category: 'schedules', permission: 'write' },
+    { fn: registerUpdateRebootScheduleTool, category: 'schedules', permission: 'write' },
+    { fn: registerDeleteRebootScheduleTool, category: 'schedules', permission: 'write' },
     { fn: registerListSiteSsidsTool, category: 'wireless-ssid', permission: 'read' },
     { fn: registerListWlanGroupsPagedTool, category: 'wireless-ssid', permission: 'read' },
     { fn: registerGetWlanGroupTool, category: 'wireless-ssid', permission: 'read' },

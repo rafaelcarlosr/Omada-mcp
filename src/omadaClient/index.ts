@@ -112,7 +112,7 @@ import {
     type rfPlanningSchedulePayloadSchema,
     type rrmSettingPayloadSchema,
 } from './rfPlanning.js';
-import { ScheduleOperations, type upgradeSchedulePayloadSchema } from './schedules.js';
+import { type rebootSchedulePayloadSchema, ScheduleOperations, type upgradeSchedulePayloadSchema } from './schedules.js';
 import { SecurityOperations } from './security.js';
 import { ServiceSettingOperations, type sshSettingPayloadSchema } from './serviceSettings.js';
 import { SiteOperations } from './site.js';
@@ -126,6 +126,7 @@ import {
     type poeSchedulePayloadSchema,
     SiteServiceOperations,
 } from './siteServices.js';
+import { type iotTransmitPowerQuerySchema, SiteStatusOperations } from './siteStatus.js';
 import { SiteTemplateOperations, type siteTemplateCreateSchema } from './siteTemplates.js';
 import { type healthRangeSchema, SwitchOperations, type switchGeneralSettingsSchema } from './switches.js';
 import { type SwitchPortChange, SwitchPortOperations, type SwitchPortPatch } from './switchPorts.js';
@@ -213,6 +214,7 @@ export class OmadaClient {
     private readonly wirelessOps: WirelessOperations;
     private readonly authProfileOps: AuthProfileOperations;
     private readonly portalOps: PortalOperations;
+    private readonly siteStatusOps: SiteStatusOperations;
     private readonly topologyOps: TopologyOperations;
     private readonly serviceSettingOps: ServiceSettingOperations;
     private readonly lanServiceOps: LanServiceOperations;
@@ -288,6 +290,7 @@ export class OmadaClient {
         this.wirelessOps = new WirelessOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.authProfileOps = new AuthProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.portalOps = new PortalOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.siteStatusOps = new SiteStatusOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.topologyOps = new TopologyOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.serviceSettingOps = new ServiceSettingOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.lanServiceOps = new LanServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -4268,6 +4271,52 @@ export class OmadaClient {
 
     public async listRebootSchedules(siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.portalOps.listRebootSchedules(siteId, h);
+    }
+    public async createRebootSchedule(payload: z.input<typeof rebootSchedulePayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.portalOps.createRebootSchedule(payload, siteId, h);
+    }
+    public async updateRebootSchedule(
+        scheduleId: string,
+        payload: z.input<typeof rebootSchedulePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.portalOps.updateRebootSchedule(scheduleId, payload, siteId, h);
+    }
+    public async deleteRebootSchedule(scheduleId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.portalOps.deleteRebootSchedule(scheduleId, siteId, h);
+    }
+
+    // ---- Site state reads (SiteStatusOperations) ----
+    public async getExperienceIndex(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.getExperienceIndex(siteId, h);
+    }
+    public async getSiteSettingUsage(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.getSiteSettingUsage(siteId, h);
+    }
+    public async getSwitchSupport(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.getSwitchSupport(siteId, h);
+    }
+    public async getSite6gApExists(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.getSite6gApExists(siteId, h);
+    }
+    public async listPoePorts(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.listPoePorts(siteId, h);
+    }
+    public async listRemoteSites(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.listRemoteSites(siteId, h);
+    }
+    public async listAvailableVirtualWans(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.listAvailableVirtualWans(siteId, h);
+    }
+    public async getDisasterMode(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.getDisasterMode(siteId, h);
+    }
+    public async getAvailableWanPorts(wanFunction: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.getAvailableWanPorts(wanFunction, siteId, h);
+    }
+    public async listIotTransmitPower(query: z.input<typeof iotTransmitPowerQuerySchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.listIotTransmitPower(query, siteId, h);
     }
 
     // ---- Firewall maintenance (FirewallMaintenanceOperations) ----
