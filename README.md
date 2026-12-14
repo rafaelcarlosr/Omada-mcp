@@ -17,9 +17,17 @@ Security-focused MCP server for TP-Link Omada Open API workflows.
 - HTTP remains in the codebase only as an explicitly unsafe, lab-only path
 - Uses documented Open API routes; controller/device validation is operation-specific (see [support matrix](docs/support-matrix.md))
 
-## 0.19 release candidate
+## 0.20 release candidate
 
-This branch prepares `0.19.0-rc.2` with 68 additional preview-first networking tools and a bundled server icon for compatible MCP clients. Write previews, compact discovery, diagnostics and reliability changes are described in the [migration guide](docs/operations/0.19-migration.md). Stable write-tool release awaits disposable-controller and hardware validation; `latest` remains the existing stable version.
+This branch prepares `0.20.0-rc.1`: the tools validated on the 6.3.0.111 lab controller since `0.19.0-rc.2` (switch QoS, routing, ARP detection and DHCP snooping; AP VLAN, LAG, interference detection and WLAN optimization; certificate profiles; Intelli Recover; LAN network checks and more, listed in the [changelog](CHANGELOG.md)) and a working `safe-omada-mcp` command for npm installs. Write previews, compact discovery, diagnostics and reliability changes are described in the [migration guide](docs/operations/0.19-migration.md). Gateway writes still await an adopted gateway in the lab, so this is a prerelease; `latest` remains the existing stable version.
+
+Each GitHub release attaches the npm tarball and its SHA-256 checksum. To install a release on another machine with Node.js 24:
+
+```bash
+npm install -g https://github.com/<owner>/Omada-mcp/releases/download/v0.20.0-rc.1/safe-omada-mcp-0.20.0-rc.1.tgz
+```
+
+The MCP client then runs `safe-omada-mcp` with the Omada variables below in its environment.
 
 ## Quick Start
 
