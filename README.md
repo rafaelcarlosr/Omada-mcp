@@ -983,7 +983,7 @@ Device inventory, per-device detail (switches, gateways, APs), firmware, cable t
 WAN/LAN configuration, SSIDs, WLAN groups, routing, NAT, DHCP, DNS, firewall settings, bandwidth control, and related network services.
 
 <details>
-<summary>Read tools (93)</summary>
+<summary>Read tools (96)</summary>
 
 | Tool | Description |
 |---|---|
@@ -1026,6 +1026,9 @@ WAN/LAN configuration, SSIDs, WLAN groups, routing, NAT, DHCP, DNS, firewall set
 | `getLanProfileList` | Gets the list of LAN profiles configured in a site. |
 | `listSwitchProfiles` | List switch port profiles (v2) one page at a time, with their networks, PoE, 802.1X, isolation, bandwidth and spanning tree settings. |
 | `listNetworkSwitches` | List the switches that carry the given LAN networks. |
+| `checkVlanPortSupport` | Check, per device and port, whether ports can carry the given VLANs. Nothing is changed. |
+| `listNetworkDevicePorts` | Show the port state of chosen devices for a network VLAN before creating or changing the network. |
+| `checkLanNetwork` | Validate a new LAN network, or a change to one, without saving it. |
 | `listNativeNetworkSwitches` | List the switches whose port profiles use the given networks as native network. |
 | `getApLoadBalance` | [DEPRECATED] Use `getSitesApsLoadBalance` instead. Same endpoint, retained for backward compatibility. getSitesApsLoadBalance is the canonical tool name. |
 | `getApOfdmaConfig` | [DEPRECATED] Use `getSitesApsOfdma` instead. Same endpoint, retained for backward compatibility. getSitesApsOfdma is the canonical tool name. |

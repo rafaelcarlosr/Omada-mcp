@@ -93,6 +93,7 @@ import {
     type reportTabPayloadSchema,
 } from './monitoring.js';
 import { NetworkOperations, type SsidBasicConfig } from './network.js';
+import { type lanNetworkCheckSchema, NetworkCheckOperations, type networkDevicePortsQuerySchema } from './networkChecks.js';
 import { NetworkSecurityOperations } from './networkSecurity.js';
 import { PortalOperations } from './portals.js';
 import {
@@ -229,6 +230,7 @@ export class OmadaClient {
     private readonly dhcpFileOps: DhcpReservationFileOperations;
     private readonly switchProfileOps: SwitchProfileOperations;
     private readonly siteExtraOps: SiteExtraOperations;
+    private readonly networkCheckOps: NetworkCheckOperations;
     private readonly topologyOps: TopologyOperations;
     private readonly serviceSettingOps: ServiceSettingOperations;
     private readonly lanServiceOps: LanServiceOperations;
@@ -309,6 +311,7 @@ export class OmadaClient {
         this.dhcpFileOps = new DhcpReservationFileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.switchProfileOps = new SwitchProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.siteExtraOps = new SiteExtraOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.networkCheckOps = new NetworkCheckOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.topologyOps = new TopologyOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.serviceSettingOps = new ServiceSettingOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.lanServiceOps = new LanServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -4303,6 +4306,37 @@ export class OmadaClient {
     }
     public async deleteRebootSchedule(scheduleId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.portalOps.deleteRebootSchedule(scheduleId, siteId, h);
+    }
+
+    // ---- Network creation checks that write nothing (NetworkCheckOperations) ----
+    public async checkVlanPortSupport(vlanIds: number[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.networkCheckOps.checkVlanPortSupport(vlanIds, siteId, h);
+    }
+    public async listNewNetworkDevicePorts(
+        query: z.input<typeof networkDevicePortsQuerySchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.networkCheckOps.listNewNetworkDevicePorts(query, siteId, h);
+    }
+    public async listNetworkChangeDevicePorts(
+        networkId: string,
+        query: z.input<typeof networkDevicePortsQuerySchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.networkCheckOps.listNetworkChangeDevicePorts(networkId, query, siteId, h);
+    }
+    public async checkNewLanNetwork(payload: z.input<typeof lanNetworkCheckSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.networkCheckOps.checkNewLanNetwork(payload, siteId, h);
+    }
+    public async checkLanNetworkChange(
+        networkId: string,
+        payload: z.input<typeof lanNetworkCheckSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.networkCheckOps.checkLanNetworkChange(networkId, payload, siteId, h);
     }
 
     // ---- Gateway QoS class rules, outbound tagging, IoT aging and small reads (SiteExtraOperations) ----
