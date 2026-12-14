@@ -1,6 +1,6 @@
 # Support and validation matrix
 
-| Surface | 0.19.0-rc.2 evidence | Limit |
+| Surface | 0.20.0-rc.1 evidence | Limit |
 | --- | --- | --- |
 | stdio / MCP catalog | Local SDK protocol and schema tests | Client host approval policies remain external |
 | Request/auth/pagination | Unit and local HTTP contracts | Live controller/firmware behavior varies |
@@ -10,9 +10,10 @@
 | New radio/SSID/switch apply paths | Official tag specs and mocked contract tests | Disposable controller and adopted hardware tests pending |
 | Networking write tools | Spec-checked routes, generated schemas and mocked contracts; a one-off owner-requested exploratory run on an ER605 + EAP site ([record](operations/networking-writes-validation.md)) | Not release-validated: lab evidence covers LAN networks and profiles, DHCP reservations, static routes, mDNS rules, ALG, SNMP and ACLs on a device-less site; NAT, port forwarding, UPnP, DDNS, policy routes and WAN still need a gateway; no VPN or static-WAN evidence |
 | Server icon | SDK initialization tests and extracted-package stdio smoke | Display depends on MCP host support |
+| npm command and release tarball | `safe-omada-mcp` started from a global install of the packed tarball; the release workflow attaches the tarball and its SHA-256 checksum | The fork does not publish to npm; install from the release asset |
 | Gateway ACL list (`listOsgAcls`) | Live read on 6.2.14.11 returns `General error.`; the controller log shows a NullPointerException on a stored rule with no state mode | Controller defect: the official endpoint cannot list gateway ACLs until that rule is fixed or TP-Link patches the controller. EAP and switch ACL lists are unaffected |
 | Other software/hardware controllers | Not newly validated by this candidate | Verify each operation before granting write access |
 | HTTP transport | Loopback lab only | Not production supported |
 | Private GUI APIs / OC200 fallback | Not implemented | `compatibility` is a deprecated profile alias |
 
-Use official Open API routes only. Availability in the catalog is not proof of controller or firmware support. See [rc.2 automated validation](operations/0.19.0-rc.2-validation.md) and [earlier release validation](operations/0.19-validation.md) for observed results, and [release readiness](operations/release-readiness-checklist.md) for promotion gates.
+Use official Open API routes only. Availability in the catalog is not proof of controller or firmware support. See [0.20.0-rc.1 automated validation](operations/0.20.0-rc.1-validation.md), [0.19.0-rc.2 automated validation](operations/0.19.0-rc.2-validation.md) and [earlier release validation](operations/0.19-validation.md) for observed results, and [release readiness](operations/release-readiness-checklist.md) for promotion gates.
