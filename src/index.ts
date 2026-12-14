@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import './env.js';
 import pkg from '../package.json' with { type: 'json' };
 import type { OmadaConnectionConfig } from './config.js';

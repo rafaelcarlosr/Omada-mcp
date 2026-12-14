@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- fix the `safe-omada-mcp` command installed by npm, which the shell ran instead of Node because `dist/index.js` had no `#!/usr/bin/env node` line; it now starts the server
+
 - validate inherited network writes on the 6.3.0.111 lab's device-less site with apply, readback and cleanup: `setAlgSetting`, `setSnmpSetting` (v2c and v3), `createLanNetwork`/`updateLanNetwork`/`deleteLanNetwork` (switch-only VLAN), `createLanProfile`/`updateLanProfile`/`deleteLanProfile`, `createDhcpReservation`/`updateDhcpReservation`/`deleteDhcpReservation`, `createStaticRoute`/`updateStaticRoute`/`deleteStaticRoute`, `createMdnsRule`/`updateMdnsRule`/`deleteMdnsRule`, and gateway, EAP and switch ACL create, update and delete; `setUpnpSetting`, `createPortForwardingRule` and `createOneToOneNat` are rejected (-1001) without a gateway WAN and wait for the hardware phase
 - fix `deleteAcl`, which could not find switch ACLs (it only looked up EAP and gateway rules) and so refused to delete them
 - the gateway, EAP and switch ACL create/update tools, `deleteAcl` and the DHCP reservation create/update/delete tools now read the controller back after the single write and report `verified`, `mismatch` or `unknown` instead of `submitted`; created ACLs return their `aclId`, and `createGatewayAcl` reads the existing rules first so the new one can be identified
