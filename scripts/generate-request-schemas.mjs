@@ -122,6 +122,9 @@ const TARGETS = [
         names: [
             'LanNetworkOpenApiV2VO',
             'LanProfileConfigOpenApiVO',
+            'LanProfileSettingOpenApiVO',
+            'Create VLANs',
+            'BatchIsolateInterfaceOpenApiVO',
             'CreateWlanGroupOpenApiVO',
             'UpdateWlanGroupOpenApiVO',
             'CreateSsidOpenApiVO',

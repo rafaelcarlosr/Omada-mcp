@@ -94,12 +94,14 @@ import { registerCreateSslVpnUserGroupTool } from './createSslVpnUserGroup.js';
 import { registerCreateStaticRouteTool } from './createStaticRoute.js';
 import { registerCreateSwitchAclTool } from './createSwitchAcl.js';
 import { registerCreateSwitchPortTagTool } from './createSwitchPortTag.js';
+import { registerCreateSwitchProfileTool } from './createSwitchProfile.js';
 import { registerCreateSwitchQosRuleTool } from './createSwitchQosRule.js';
 import { registerCreateSwitchStaticRouteTool } from './createSwitchStaticRoute.js';
 import { registerCreateSwitchVrfTool } from './createSwitchVrf.js';
 import { registerCreateTimeRangeProfileTool } from './createTimeRangeProfile.js';
 import { registerCreateUpgradeScheduleTool } from './createUpgradeSchedule.js';
 import { registerCreateUrlFilterRuleTool } from './createUrlFilterRule.js';
+import { registerCreateVlanNetworksTool } from './createVlanNetworks.js';
 import { registerCreateVoucherGroupTool } from './createVoucherGroup.js';
 import { registerCreateVpnUserTool } from './createVpnUser.js';
 import { registerCreateWebhookTool } from './createWebhook.js';
@@ -183,6 +185,7 @@ import { registerDeleteSslVpnUserGroupTool } from './deleteSslVpnUserGroup.js';
 import { registerDeleteStaticRouteTool } from './deleteStaticRoute.js';
 import { registerDeleteSurveyResultsTool } from './deleteSurveyResults.js';
 import { registerDeleteSwitchPortTagTool } from './deleteSwitchPortTag.js';
+import { registerDeleteSwitchProfileTool } from './deleteSwitchProfile.js';
 import { registerDeleteSwitchQosRuleTool } from './deleteSwitchQosRule.js';
 import { registerDeleteSwitchStaticRouteTool } from './deleteSwitchStaticRoute.js';
 import { registerDeleteSwitchVrfTool } from './deleteSwitchVrf.js';
@@ -757,7 +760,9 @@ import { registerListMdnsProfileTool } from './listMdnsProfile.js';
 import { registerListMdnsRulesTool } from './listMdnsRules.js';
 import { registerListMostActiveClientsTool } from './listMostActiveClients.js';
 import { registerListMostActiveEapsByTrafficTool } from './listMostActiveEapsByTraffic.js';
+import { registerListNativeNetworkSwitchesTool } from './listNativeNetworkSwitches.js';
 import { registerListNetworkClientsTool } from './listNetworkClients.js';
+import { registerListNetworkSwitchesTool } from './listNetworkSwitches.js';
 import { registerListNetworkVlanDevicesTool } from './listNetworkVlanDevices.js';
 import { registerListNetworkVlanPortsTool } from './listNetworkVlanPorts.js';
 import { registerListNetworkVlanSsidsTool } from './listNetworkVlanSsids.js';
@@ -834,6 +839,7 @@ import { registerListSwitchPortLagNetworksTool } from './listSwitchPortLagNetwor
 import { registerListSwitchPortOverviewTool } from './listSwitchPortOverview.js';
 import { registerListSwitchPortPoeInfoTool } from './listSwitchPortPoeInfo.js';
 import { registerListSwitchPortTagsTool } from './listSwitchPortTags.js';
+import { registerListSwitchProfilesTool } from './listSwitchProfiles.js';
 import { registerListSwitchQosRulesTool } from './listSwitchQosRules.js';
 import { registerListSwitchQosSelectableDevicesTool } from './listSwitchQosSelectableDevices.js';
 import { registerListSwitchQosUpgradableDevicesTool } from './listSwitchQosUpgradableDevices.js';
@@ -973,6 +979,7 @@ import { registerSetMacFilteringGeneralSettingTool } from './setMacFilteringGene
 import { registerSetMeshSettingTool } from './setMeshSetting.js';
 import { registerSetMfaStatusTool } from './setMfaStatus.js';
 import { registerSetMulticastRateLimitTool } from './setMulticastRateLimit.js';
+import { registerSetNetworkIsolationTool } from './setNetworkIsolation.js';
 import { registerSetPortalLogoutSettingTool } from './setPortalLogoutSetting.js';
 import { registerSetRadiusProxyTool } from './setRadiusProxy.js';
 import { registerSetRadiusServerTool } from './setRadiusServer.js';
@@ -1091,6 +1098,7 @@ import { registerUpdateSslVpnUserGroupTool } from './updateSslVpnUserGroup.js';
 import { registerUpdateStaticRouteTool } from './updateStaticRoute.js';
 import { registerUpdateSwitchAclTool } from './updateSwitchAcl.js';
 import { registerUpdateSwitchPortTagTool } from './updateSwitchPortTag.js';
+import { registerUpdateSwitchProfileTool } from './updateSwitchProfile.js';
 import { registerUpdateSwitchQosRuleTool } from './updateSwitchQosRule.js';
 import { registerUpdateSwitchStaticRouteTool } from './updateSwitchStaticRoute.js';
 import { registerUpdateSwitchVrfTool } from './updateSwitchVrf.js';
@@ -2119,6 +2127,14 @@ const TOOL_REGISTRY: ToolEntry[] = [
     { fn: registerUpdateMdnsRuleTool, category: 'network-services', permission: 'write' },
     { fn: registerDeleteMdnsRuleTool, category: 'network-services', permission: 'write' },
     { fn: registerCreateLanProfileTool, category: 'network-lan', permission: 'write' },
+    { fn: registerListSwitchProfilesTool, category: 'network-lan', permission: 'read' },
+    { fn: registerListNetworkSwitchesTool, category: 'network-lan', permission: 'read' },
+    { fn: registerListNativeNetworkSwitchesTool, category: 'network-lan', permission: 'read' },
+    { fn: registerCreateSwitchProfileTool, category: 'network-lan', permission: 'write' },
+    { fn: registerUpdateSwitchProfileTool, category: 'network-lan', permission: 'write' },
+    { fn: registerDeleteSwitchProfileTool, category: 'network-lan', permission: 'write' },
+    { fn: registerCreateVlanNetworksTool, category: 'network-lan', permission: 'write' },
+    { fn: registerSetNetworkIsolationTool, category: 'network-lan', permission: 'write' },
     { fn: registerUpdateLanProfileTool, category: 'network-lan', permission: 'write' },
     { fn: registerDeleteLanProfileTool, category: 'network-lan', permission: 'write' },
     { fn: registerCreateWlanGroupTool, category: 'wireless-ssid', permission: 'write' },
