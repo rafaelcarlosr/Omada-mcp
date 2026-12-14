@@ -231,6 +231,10 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `updateSslVpnLockedTunnel` | Change a locked SSL VPN tunnel, usually its lock time. | `vpn:rw` |
 | `deleteSslVpnLockedTunnels` | Unlock SSL VPN tunnels by ID. | `vpn:rw` |
 | `resetFirewallSetting` | Reset firewall timeouts and flags to the defaults; reports the setting after. | `firewall-acl:rw` |
+| `createGatewayQosClassRule` | Create a gateway QoS class rule (IP groups, DSCP, service, class 1-3). Preview by default, readback verified. | `firewall-traffic:rw` |
+| `updateGatewayQosClassRule` | Change a gateway QoS class rule, keeping the fields left out. | `firewall-traffic:rw` |
+| `deleteGatewayQosClassRule` | Delete a gateway QoS class rule. | `firewall-traffic:rw` |
+| `setTagOutboundTraffic` | Set gateway outbound DSCP tagging per QoS class; classes left out keep their settings. | `firewall-traffic:rw` |
 | `resetAttackDefenseSetting` | Reset flood and scan protection to the defaults, verified against them. | `firewall-traffic:rw` |
 | `setUrlFilterGlobalSetting` | Change the content filter block page and safe search. | `firewall-traffic:rw` |
 | `reorderUrlFilterRules` | Set the order of the gateway or AP URL filter rules (complete list). | `firewall-traffic:rw` |
@@ -351,6 +355,7 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 
 | Tool | Description | Category |
 | --- | --- | --- |
+| `setIotAgingTime` | Set how long an IoT device stays registered without reporting data. | `devices-general:rw` |
 | `locateDevice` | Blink (or stop blinking) the locate LED of an adopted gateway, switch or AP so it can be found physically. Does not affect traffic. | `devices-general:rw` |
 | `forceProvisionDevice` | Force the controller to re-push the full configuration to an adopted device. The device can restart services or radios and briefly drop connected clients. | `devices-general:rw` |
 | `adoptDevice` | Adopt a pending (discovered, not yet managed) device into this site using its default login; devices with changed credentials must be adopted in the controller UI. The controller then provisions it with site configuration, which can reboot it. | `devices-general:rw` |
@@ -924,6 +929,7 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | `getMulticastRateLimit` | Get multicast rate limit settings for a site. |
 | `getWlanGroupList` | Gets the list of WLAN groups configured in a site. |
 | `getSsidList` | Gets the list of SSIDs in a WLAN group. |
+| `countWlanGroups` | Count the WLAN groups of a site and report whether the limit is reached. |
 | `getSsidDetail` | Gets detailed information for a specific SSID. Required: `wlanId` and `ssidId`. |
 | `listAllSsids` | Lists the AP and wireless-router SSIDs of all WLAN groups, one row per SSID. |
 | `getPortal` | Gets one portal; secrets redacted. |
@@ -1085,6 +1091,7 @@ The controller, portal and upgrade port writes are not implemented on purpose: a
 | Tool                          | Description                                                                              |
 | ----------------------------- | ---------------------------------------------------------------------------------------- |
 | `getGatewayQosClassRules` | Get gateway QoS class rules (paginated). |
+| `getIotAgingTime` | Get how long an IoT device stays registered without reporting data. |
 | `getBandwidthCtrlDetail` | Get bandwidth control details for a site. |
 | `getAppControlRules` | Get application control rules (paginated). |
 | `getAppControlCategories` | Get application control category list. |
@@ -1246,6 +1253,7 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `getPortalProfile` | Get captive portal profiles for a site. |
 | `listApnProfiles` | List APN profiles used by LTE/5G gateways. Passwords are masked. |
 | `listCertProfiles` | List certificate profiles (CA and client certificates) with their file ids, MD5s and expiry. |
+| `listAllCertProfiles` | List every certificate profile of a site in one unpaged call. |
 | `getCertProfile` | Show the parsed certificate of one profile: issuer, subject, serial, validity, key size. |
 | `listWifiCallingProfiles` | List Wi-Fi calling profiles with their carriers and ePDG servers. |
 | `listOuiProfileSummaries` | List every OUI profile as id and name (`wireless-auth`). |

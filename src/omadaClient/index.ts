@@ -120,6 +120,7 @@ import { ServiceSettingOperations, type sshSettingPayloadSchema } from './servic
 import { SiteOperations } from './site.js';
 import { SiteAdminOperations } from './siteAdmin.js';
 import { type Input, type macFilterListSchema, SiteConfigOperations, type urlFilterTypeSchema } from './siteConfig.js';
+import { type classRulePayloadSchema, type iotAgingTimeSchema, SiteExtraOperations, type tagOutboundPayloadSchema } from './siteExtras.js';
 import {
     type intelliRecoverPayloadSchema,
     type iotRadioPayloadSchema,
@@ -227,6 +228,7 @@ export class OmadaClient {
     private readonly intelliRecoverOps: IntelliRecoverOperations;
     private readonly dhcpFileOps: DhcpReservationFileOperations;
     private readonly switchProfileOps: SwitchProfileOperations;
+    private readonly siteExtraOps: SiteExtraOperations;
     private readonly topologyOps: TopologyOperations;
     private readonly serviceSettingOps: ServiceSettingOperations;
     private readonly lanServiceOps: LanServiceOperations;
@@ -306,6 +308,7 @@ export class OmadaClient {
         this.intelliRecoverOps = new IntelliRecoverOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.dhcpFileOps = new DhcpReservationFileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.switchProfileOps = new SwitchProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.siteExtraOps = new SiteExtraOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.topologyOps = new TopologyOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.serviceSettingOps = new ServiceSettingOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.lanServiceOps = new LanServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -4300,6 +4303,37 @@ export class OmadaClient {
     }
     public async deleteRebootSchedule(scheduleId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.portalOps.deleteRebootSchedule(scheduleId, siteId, h);
+    }
+
+    // ---- Gateway QoS class rules, outbound tagging, IoT aging and small reads (SiteExtraOperations) ----
+    public async createGatewayQosClassRule(payload: z.input<typeof classRulePayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteExtraOps.createGatewayQosClassRule(payload, siteId, h);
+    }
+    public async updateGatewayQosClassRule(
+        ruleId: string,
+        payload: z.input<typeof classRulePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.siteExtraOps.updateGatewayQosClassRule(ruleId, payload, siteId, h);
+    }
+    public async deleteGatewayQosClassRule(ruleId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteExtraOps.deleteGatewayQosClassRule(ruleId, siteId, h);
+    }
+    public async updateTagOutboundTraffic(payload: z.input<typeof tagOutboundPayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteExtraOps.updateTagOutboundTraffic(payload, siteId, h);
+    }
+    public async getIotAgingTime(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteExtraOps.getIotAgingTime(siteId, h);
+    }
+    public async setIotAgingTime(payload: z.input<typeof iotAgingTimeSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteExtraOps.setIotAgingTime(payload, siteId, h);
+    }
+    public async countWlanGroups(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteExtraOps.countWlanGroups(siteId, h);
+    }
+    public async listAllCertProfiles(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteExtraOps.listAllCertProfiles(siteId, h);
     }
 
     // ---- Switch profiles (v2), batch VLANs and isolation (SwitchProfileOperations) ----
