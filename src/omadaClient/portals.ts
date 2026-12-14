@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { CustomHeaders, OmadaApiResponse } from '../types/index.js';
 import type { RequestHandler } from './request.js';
 import * as schemas from './requestSchemas.js';
+import { rebootSchedulePayloadSchema } from './schedules.js';
 import type { SiteOperations } from './site.js';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -104,9 +105,24 @@ export class PortalOperations {
         return await this.send('POST', siteId, `/ppsk-profile/${seg(profileId)}/delete-psk`, body, h, 'v1');
     }
 
-    // ---- Reboot schedules (read only; schedules act on devices) ----
+    // ---- Reboot schedules (an enabled schedule reboots its devices) ----
     public async listRebootSchedules(siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.send('GET', siteId, '/reboot-schedules', undefined, h, 'v1');
+    }
+    public async createRebootSchedule(payload: z.input<typeof rebootSchedulePayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.send('POST', siteId, '/reboot-schedules', rebootSchedulePayloadSchema.parse(payload), h, 'v1');
+    }
+    /** Replaces the schedule: send every field. */
+    public async updateRebootSchedule(
+        scheduleId: string,
+        payload: z.input<typeof rebootSchedulePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.send('PUT', siteId, `/reboot-schedules/${seg(scheduleId)}`, rebootSchedulePayloadSchema.parse(payload), h, 'v1');
+    }
+    public async deleteRebootSchedule(scheduleId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.send('DELETE', siteId, `/reboot-schedules/${seg(scheduleId)}`, undefined, h, 'v1');
     }
 }
 

@@ -67,6 +67,7 @@ import {
     type timelineWindowSchema,
 } from './deviceExtras.js';
 import { DeviceStatsOperations, type deviceStatQuerySchema, type statDeviceTypeSchema } from './deviceStats.js';
+import { DhcpReservationFileOperations, type dhcpExportFilterSchema, type ipMacBindingCheckSchema } from './dhcpReservationFiles.js';
 import {
     type aclOrderTypeSchema,
     FirewallMaintenanceOperations,
@@ -76,6 +77,7 @@ import {
 import { GlobalSecurityOperations } from './globalSecurity.js';
 import { type authSurveyPayloadSchema, HotspotAdminOperations, type secondsRangeSchema, type VoucherGroupQuery } from './hotspotAdmin.js';
 import { InsightOperations, type SiteThreatListOptions } from './insight.js';
+import { IntelliRecoverOperations, type monitorDeviceSchema } from './intelliRecover.js';
 import { type batchInterferenceDetectionSchema, InterferenceOperations, type interferenceChecksSchema } from './interference.js';
 import { type isolationFilterSchema, LanNetworkViewOperations, type lanPageQuerySchema } from './lanNetworkViews.js';
 import { LanServiceOperations, type lanMulticastPayloadSchema } from './lanServices.js';
@@ -112,7 +114,7 @@ import {
     type rfPlanningSchedulePayloadSchema,
     type rrmSettingPayloadSchema,
 } from './rfPlanning.js';
-import { ScheduleOperations, type upgradeSchedulePayloadSchema } from './schedules.js';
+import { type rebootSchedulePayloadSchema, ScheduleOperations, type upgradeSchedulePayloadSchema } from './schedules.js';
 import { SecurityOperations } from './security.js';
 import { ServiceSettingOperations, type sshSettingPayloadSchema } from './serviceSettings.js';
 import { SiteOperations } from './site.js';
@@ -126,6 +128,7 @@ import {
     type poeSchedulePayloadSchema,
     SiteServiceOperations,
 } from './siteServices.js';
+import { type iotTransmitPowerQuerySchema, SiteStatusOperations } from './siteStatus.js';
 import { SiteTemplateOperations, type siteTemplateCreateSchema } from './siteTemplates.js';
 import { type healthRangeSchema, SwitchOperations, type switchGeneralSettingsSchema } from './switches.js';
 import { type SwitchPortChange, SwitchPortOperations, type SwitchPortPatch } from './switchPorts.js';
@@ -213,6 +216,9 @@ export class OmadaClient {
     private readonly wirelessOps: WirelessOperations;
     private readonly authProfileOps: AuthProfileOperations;
     private readonly portalOps: PortalOperations;
+    private readonly siteStatusOps: SiteStatusOperations;
+    private readonly intelliRecoverOps: IntelliRecoverOperations;
+    private readonly dhcpFileOps: DhcpReservationFileOperations;
     private readonly topologyOps: TopologyOperations;
     private readonly serviceSettingOps: ServiceSettingOperations;
     private readonly lanServiceOps: LanServiceOperations;
@@ -288,6 +294,9 @@ export class OmadaClient {
         this.wirelessOps = new WirelessOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.authProfileOps = new AuthProfileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.portalOps = new PortalOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.siteStatusOps = new SiteStatusOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.intelliRecoverOps = new IntelliRecoverOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.dhcpFileOps = new DhcpReservationFileOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.topologyOps = new TopologyOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.serviceSettingOps = new ServiceSettingOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.lanServiceOps = new LanServiceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -4268,6 +4277,106 @@ export class OmadaClient {
 
     public async listRebootSchedules(siteId?: string, h?: CustomHeaders): Promise<unknown> {
         return await this.portalOps.listRebootSchedules(siteId, h);
+    }
+    public async createRebootSchedule(payload: z.input<typeof rebootSchedulePayloadSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.portalOps.createRebootSchedule(payload, siteId, h);
+    }
+    public async updateRebootSchedule(
+        scheduleId: string,
+        payload: z.input<typeof rebootSchedulePayloadSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.portalOps.updateRebootSchedule(scheduleId, payload, siteId, h);
+    }
+    public async deleteRebootSchedule(scheduleId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.portalOps.deleteRebootSchedule(scheduleId, siteId, h);
+    }
+
+    // ---- DHCP reservation files (DhcpReservationFileOperations) ----
+    public async exportDhcpReservations(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.dhcpFileOps.exportDhcpReservations(siteId, h);
+    }
+    public async exportSelectedDhcpReservations(
+        filter: z.input<typeof dhcpExportFilterSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.dhcpFileOps.exportSelectedDhcpReservations(filter, siteId, h);
+    }
+    public async exportDhcpReservationToIpMacBinding(mac: string, interfaceId: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.dhcpFileOps.exportDhcpReservationToIpMacBinding(mac, interfaceId, siteId, h);
+    }
+    public async checkIpMacBindingDhcpReservation(
+        binding: z.input<typeof ipMacBindingCheckSchema>,
+        siteId?: string,
+        h?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.dhcpFileOps.checkIpMacBindingDhcpReservation(binding, siteId, h);
+    }
+
+    // ---- Intelli Recover monitoring (IntelliRecoverOperations) ----
+    public async listMonitoredDevices(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.listMonitoredDevices(page, pageSize, siteId, h);
+    }
+    public async listEligibleMonitorDevices(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.listEligibleMonitorDevices(page, pageSize, siteId, h);
+    }
+    public async listMonitoredClients(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.listMonitoredClients(page, pageSize, siteId, h);
+    }
+    public async listEligibleMonitorClients(page: number, pageSize: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.listEligibleMonitorClients(page, pageSize, siteId, h);
+    }
+    public async verifyMonitorDevice(device: z.input<typeof monitorDeviceSchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.verifyMonitorDevice(device, siteId, h);
+    }
+    public async verifyMonitorClient(clientMac: string, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.verifyMonitorClient(clientMac, siteId, h);
+    }
+    public async addMonitorDevices(devices: z.input<typeof monitorDeviceSchema>[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.addMonitorDevices(devices, siteId, h);
+    }
+    public async addMonitorClients(clientMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.addMonitorClients(clientMacs, siteId, h);
+    }
+    public async deleteMonitorDevices(deviceMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.deleteMonitorDevices(deviceMacs, siteId, h);
+    }
+    public async deleteMonitorClients(clientMacs: string[], siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.intelliRecoverOps.deleteMonitorClients(clientMacs, siteId, h);
+    }
+
+    // ---- Site state reads (SiteStatusOperations) ----
+    public async getExperienceIndex(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.getExperienceIndex(siteId, h);
+    }
+    public async getSiteSettingUsage(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.getSiteSettingUsage(siteId, h);
+    }
+    public async getSwitchSupport(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.getSwitchSupport(siteId, h);
+    }
+    public async getSite6gApExists(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.getSite6gApExists(siteId, h);
+    }
+    public async listPoePorts(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.listPoePorts(siteId, h);
+    }
+    public async listRemoteSites(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.listRemoteSites(siteId, h);
+    }
+    public async listAvailableVirtualWans(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.listAvailableVirtualWans(siteId, h);
+    }
+    public async getDisasterMode(siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.getDisasterMode(siteId, h);
+    }
+    public async getAvailableWanPorts(wanFunction: number, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.getAvailableWanPorts(wanFunction, siteId, h);
+    }
+    public async listIotTransmitPower(query: z.input<typeof iotTransmitPowerQuerySchema>, siteId?: string, h?: CustomHeaders): Promise<unknown> {
+        return await this.siteStatusOps.listIotTransmitPower(query, siteId, h);
     }
 
     // ---- Firewall maintenance (FirewallMaintenanceOperations) ----

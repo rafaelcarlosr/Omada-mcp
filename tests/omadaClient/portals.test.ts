@@ -21,6 +21,7 @@ const portal = {
     portalCustomize: { defaultLanguage: 0, copyrightEnable: false, logoDisplay: false, termsOfServiceEnable: false, welcomeEnable: false },
 };
 const profile = { profileName: 'pp', autoCreatePsks: false, ppsk: [{ name: 'a', psk: 'labpsk12345' }] };
+const reboot = { name: 'r', status: false, deviceMacs: ['AA-BB-CC-DD-EE-01'], time: { timingType: 1 as const, hour: 4, minute: 0 } };
 const v1profile = { profileName: 'pp', ppsk: [{ name: 'a', psk: 'labpsk12345' }] };
 
 const cases: { method: keyof Ops; args: unknown[]; http: string; version: string; route: string; url: string; data?: unknown }[] = [
@@ -67,6 +68,25 @@ const cases: { method: keyof Ops; args: unknown[]; http: string; version: string
         data: { ppskNameList: ['b'] },
     },
     { method: 'listRebootSchedules', args: [], http: 'GET', version: 'v1', route: '/reboot-schedules', url: '/reboot-schedules' },
+    {
+        method: 'createRebootSchedule',
+        args: [reboot],
+        http: 'POST',
+        version: 'v1',
+        route: '/reboot-schedules',
+        url: '/reboot-schedules',
+        data: reboot,
+    },
+    {
+        method: 'updateRebootSchedule',
+        args: ['r/1', reboot],
+        http: 'PUT',
+        version: 'v1',
+        route: '/reboot-schedules/{id}',
+        url: '/reboot-schedules/r%2F1',
+        data: reboot,
+    },
+    { method: 'deleteRebootSchedule', args: ['r1'], http: 'DELETE', version: 'v1', route: '/reboot-schedules/{id}', url: '/reboot-schedules/r1' },
 ];
 
 describe('omadaClient/portals', () => {
@@ -95,6 +115,7 @@ describe('omadaClient/portals', () => {
         await expect(operations.createPortal({ name: 'p' } as never)).rejects.toThrow();
         await expect(operations.deletePpskEntries('k1', [])).rejects.toThrow('At least one PSK name is required.');
         await expect(operations.deletePortal(' ')).rejects.toThrow('An identifier is required.');
+        await expect(operations.createRebootSchedule({ ...reboot, deviceMacs: [] })).rejects.toThrow();
         expect(request.request).not.toHaveBeenCalled();
     });
 });
