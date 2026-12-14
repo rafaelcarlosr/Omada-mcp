@@ -12,9 +12,17 @@ Security-focused MCP server for TP-Link Omada Open API workflows. This Docker-or
 - HTTP remains a legacy, explicitly unsafe lab-only path
 - Uses documented Open API routes; controller/device validation is operation-specific (see [support matrix](docs/support-matrix.md))
 
-## 0.19 release candidate
+## 0.20 release candidate
 
-This branch prepares `0.19.0-rc.2` with 68 additional preview-first networking tools and a bundled server icon for compatible MCP clients. Write previews, compact discovery, diagnostics and reliability changes are described in the [migration guide](docs/operations/0.19-migration.md). Stable write-tool release awaits disposable-controller and hardware validation; `latest` remains the existing stable version.
+This branch prepares `0.20.0-rc.1`: the tools validated on the 6.3.0.111 lab controller since `0.19.0-rc.2` (switch QoS, routing, ARP detection and DHCP snooping; AP VLAN, LAG, interference detection and WLAN optimization; certificate profiles; Intelli Recover; LAN network checks and more, listed in the [changelog](CHANGELOG.md)) and a working `safe-omada-mcp` command for npm installs. Write previews, compact discovery, diagnostics and reliability changes are described in the [migration guide](docs/operations/0.19-migration.md). Gateway writes still await an adopted gateway in the lab, so this is a prerelease; `latest` remains the existing stable version.
+
+Each GitHub release attaches the npm tarball and its SHA-256 checksum. To install a release on another machine with Node.js 24:
+
+```bash
+npm install -g https://github.com/<owner>/Omada-mcp/releases/download/v0.20.0-rc.1/safe-omada-mcp-0.20.0-rc.1.tgz
+```
+
+The MCP client then runs `safe-omada-mcp` with the Omada variables below in its environment.
 
 ## Quick Start
 
@@ -77,6 +85,7 @@ docker run --rm -it \
 | `OMADA_SITE_ID` | No | - | Optional default site ID. When omitted and no tool-level site ID is supplied, a single available site is selected automatically; zero or multiple sites return an error. |
 | `OMADA_STRICT_SSL` | No | `true` | Enforce TLS certificate validation |
 | `OMADA_CA_FILE` | No | - | PEM private CA bundle path; retains hostname verification. Mount the file read-only in Docker. |
+| `OMADA_UPLOAD_DIR` | No | - | Absolute path of a directory the certificate upload tools may read files from (required for private keys). Paths outside it are refused. Mount it read-only in Docker. |
 | `OMADA_TIMEOUT` | No | `30000` | HTTP timeout in milliseconds |
 
 ### Capability and Logging
@@ -107,6 +116,10 @@ docker run --rm -it \
 Writes default to `dryRun: true`. Review the preview and explicitly pass `dryRun: false` to apply. `submitted` means the controller accepted a request; only `verified` indicates a matching readback. See the [0.19 migration guide](docs/operations/0.19-migration.md) for verification limits and partial outcomes.
 
 Restore tools also require `confirmDangerous: true`. This is an argument check, not enforced human approval or a stateful second-call protocol. Configure approvals in the MCP host and grant `recovery:rw` only when recovery is intended.
+
+### Site templates
+
+About 190 site setting tools (SSIDs and WLAN groups, profiles, firewall, routing, network services and more) also accept `siteTemplateId` in place of `siteId`; the call then reads or changes that site template instead of a site. A tool offers the option only when every controller route it uses has a site template version in the official spec, and while it runs every request must target that template, so anything else is refused before it is sent. Tools refuse arguments they do not declare, so `siteTemplateId` on a device or client tool is an error, never a change to the default site. The controller pushes template changes to bound sites; `syncSitesWithTemplate` re-applies the template and discards site overrides. Known 6.3 limitation: updating a rate limit profile in a template fails with errorCode -1 (creating and deleting work).
 
 ### Optional HTTP Lab Mode
 
@@ -144,8 +157,8 @@ HTTP is not part of the supported container baseline. It only starts when both o
 | `diagnoseLogs` | Reads recent event, alert and audit pages plus log settings; distinguishes unavailable data from empty results and reports incomplete history. |
 | `diagnoseCameraConnectivity` | Resolves a camera client and reads its detail/session evidence; reports missing data and network drilldowns without claiming to diagnose Frigate inference. |
 | `setApRadio` | Previews or updates one supported AP band with advertised channel/width validation, preserved sibling settings and bounded readback verification. |
-| `updateSsid` | Previews or updates SSID name, broadcast visibility, guest status or sharing policy while preserving required security fields. Broadcast visibility is not SSID enable/disable. |
-| `setSwitchPorts` | Previews or updates name, status, PoE, profile or override for 1–32 explicit ports. Checks existence, guards known LAG disruption and reports per-port verification/partial completion. |
+| `updateSsid` | Previews or updates SSID name, broadcast visibility, guest status or sharing policy while preserving required security fields, by WLAN group or, without `wlanId`, by site. Broadcast visibility is not SSID enable/disable. |
+| `setSwitchPorts` | Previews or updates name, status, PoE, profile or override for 1–32 explicit ports. Checks existence, guards known LAG disruption and reports per-port verification/partial completion. 6.3 cannot bind the built-in Disable profile; use the status operation. |
 | `searchOperations` | Searches only enabled operations by name, description or category. |
 | `describeOperation` | Returns an enabled operation's exact argument schema and permission. |
 | `getServerCapabilities` | Reports version, effective catalog, profile and validation limits. |
@@ -169,13 +182,104 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `updateMdnsRule` | Replace an existing mDNS rule, e.g. to enable/disable it or change which networks are bridged. | `network-services:rw` |
 | `deleteMdnsRule` | Delete an mDNS rule by ID. Cross-VLAN service discovery it provided stops. | `network-services:rw` |
 | `createLanProfile` | Create a switch port profile (native VLAN, tagged VLANs, isolation, PoE, STP). Assign it to ports with setSwitchPorts. | `network-lan:rw` |
+| `createSwitchProfile` | Create a switch port profile (v2); network fields need vlanConfigEnable. Preview by default, readback verified. | `network-lan:rw` |
+| `updateSwitchProfile` | Change a custom switch port profile (v2), keeping the fields left out; built-in profiles are refused. | `network-lan:rw` |
+| `deleteSwitchProfile` | Delete a custom switch port profile (v2); built-in profiles are refused. | `network-lan:rw` |
+| `createVlanNetworks` | Create one VLAN-only network per VLAN in a list (2-4094, at most 100), refusing VLANs already in use. | `network-lan:rw` |
+| `setNetworkIsolation` | Isolate LAN networks from the other networks, or lift it, for several networks at once. | `network-lan:rw` |
 | `updateLanProfile` | Replace an existing switch port profile. Every port using the profile is re-provisioned and may briefly lose connectivity. | `network-lan:rw` |
 | `deleteLanProfile` | Delete a custom switch port profile. System profiles are refused. | `network-lan:rw` |
 | `createWlanGroup` | Create a WLAN group (a set of SSIDs that APs can be assigned to with setApConfig configType wlan-group; UniFi AP groups). | `wireless-ssid:rw` |
 | `updateWlanGroup` | Rename an existing WLAN group. | `wireless-ssid:rw` |
 | `deleteWlanGroup` | Delete a WLAN group. The primary group is refused; the controller refuses groups still assigned to APs. | `wireless-ssid:rw` |
 | `createSsid` | Create an SSID in a WLAN group, optionally mapped to a VLAN for segmentation. APs using the group start broadcasting it after provisioning, which can briefly interrupt their radios. | `wireless-ssid:rw` |
-| `deleteSsid` | Delete an SSID. Clients connected to it are disconnected. | `wireless-ssid:rw` |
+| `createPortal` | Create a captive portal; a disabled portal keeps only its name. | `profiles:rw` |
+| `updatePortal` | Change a portal; unlisted fields and the page customization are kept. | `profiles:rw` |
+| `deletePortal` | Delete a captive portal. | `profiles:rw` |
+| `createPpskProfile` | Create a private-PSK profile with manual or generated PSKs. | `profiles:rw` |
+| `updatePpskProfile` | Change a PPSK profile; existing PSKs are kept unless replaced. | `profiles:rw` |
+| `deletePpskProfile` | Delete a PPSK profile. | `profiles:rw` |
+| `uploadCaCertFile` | Upload a CA certificate (PEM text, base64 DER, or a file in `OMADA_UPLOAD_DIR`) and return its file id. | `profiles:rw` |
+| `uploadClientCertFile` | Upload a client certificate (PEM text, base64 DER, or a file in `OMADA_UPLOAD_DIR`) and return its file id. | `profiles:rw` |
+| `uploadClientPrivateKeyFile` | Upload a client private key from a file in `OMADA_UPLOAD_DIR`; the key is never a tool argument. | `profiles:rw` |
+| `createCertProfile` | Create a CA or client certificate profile from uploaded file ids. | `profiles:rw` |
+| `updateCertProfile` | Rename a certificate profile or point it at new files; its type cannot change. | `profiles:rw` |
+| `deleteCertProfile` | Delete a certificate profile and its files. | `profiles:rw` |
+| `deleteCertProfileFile` | Delete an uploaded certificate file that no profile uses. | `profiles:rw` |
+| `addPpskEntries` | Add PSK entries to a PPSK profile. | `profiles:rw` |
+| `deletePpskEntries` | Delete PSK entries from a PPSK profile by name. | `profiles:rw` |
+| `refreshTopology` | Ask the controller to rediscover the site topology. | `insights:rw` |
+| `setTopologyRootNode` | Choose the root device of the topology map, or automatic discovery. | `insights:rw` |
+| `reorderReportTabs` | Set the order of network report tabs (complete list, cards kept). | `dashboard:rw` |
+| `setSessionLimit` | Turn gateway session limiting on or off. | `network-services:rw` |
+| `createSessionLimitRule` | Create a session limit rule. | `network-services:rw` |
+| `updateSessionLimitRule` | Change a session limit rule; unlisted fields are kept. | `network-services:rw` |
+| `deleteSessionLimitRule` | Delete a session limit rule. | `network-services:rw` |
+| `reorderSessionLimitRules` | Set the order of session limit rules (complete list). | `network-services:rw` |
+| `setBandwidthControl` | Change gateway bandwidth control and its threshold. | `network-services:rw` |
+| `reorderBandwidthControlRules` | Set the order of bandwidth control rules (complete list). | `network-services:rw` |
+| `setLldpSetting` | Turn LLDP on or off for the site devices. | `network-services:rw` |
+| `setSiteRemoteLogging` | Change the syslog target of the site devices. | `network-services:rw` |
+| `setSshSetting` | Change device SSH access, port and layer-3 reachability. | `network-services:rw` |
+| `reorderPolicyRoutes` | Set the order of policy routes (complete list). | `network-routing:rw` |
+| `setMacAuthSetting` | Change MAC-based authentication for SSIDs. | `wireless-auth:rw` |
+| `setMacFilteringGeneralSetting` | Change gateway MAC filtering mode and directions. | `wireless-auth:rw` |
+| `setEapDot1xSetting` | Change EAP 802.1X authentication. | `wireless-auth:rw` |
+| `setDnsCacheSetting` | Turn the gateway DNS cache on or off and set its TTL. | `network-lan:rw` |
+| `clearDnsCache` | Clear the cached DNS records of the site gateway. | `network-lan:rw` |
+| `setDnsProxy` | Change the DNS proxy: DNSSEC, DNS over HTTPS/TLS or DNS override. | `network-lan:rw` |
+| `setIpMacBindingGeneralSetting` | Turn IP-MAC binding enforcement on or off for LANs and WANs. | `network-lan:rw` |
+| `createLanMulticast` | Create an IGMP or MLD snooping configuration. | `network-lan:rw` |
+| `updateLanMulticast` | Change a multicast snooping configuration; unlisted fields are kept. | `network-lan:rw` |
+| `deleteLanMulticast` | Delete a multicast snooping configuration. | `network-lan:rw` |
+| `createApOuiRule` | Create an AP OUI-based VLAN rule for SSIDs. | `network-lan:rw` |
+| `updateApOuiRule` | Change an AP OUI-based VLAN rule; unlisted fields are kept. | `network-lan:rw` |
+| `deleteApOuiRule` | Delete an AP OUI-based VLAN rule. | `network-lan:rw` |
+| `createSslVpnLockedTunnel` | Lock SSL VPN access for a user name or IP for some minutes. | `vpn:rw` |
+| `updateSslVpnLockedTunnel` | Change a locked SSL VPN tunnel, usually its lock time. | `vpn:rw` |
+| `deleteSslVpnLockedTunnels` | Unlock SSL VPN tunnels by ID. | `vpn:rw` |
+| `resetFirewallSetting` | Reset firewall timeouts and flags to the defaults; reports the setting after. | `firewall-acl:rw` |
+| `createGatewayQosClassRule` | Create a gateway QoS class rule (IP groups, DSCP, service, class 1-3). Preview by default, readback verified. | `firewall-traffic:rw` |
+| `updateGatewayQosClassRule` | Change a gateway QoS class rule, keeping the fields left out. | `firewall-traffic:rw` |
+| `deleteGatewayQosClassRule` | Delete a gateway QoS class rule. | `firewall-traffic:rw` |
+| `setTagOutboundTraffic` | Set gateway outbound DSCP tagging per QoS class; classes left out keep their settings. | `firewall-traffic:rw` |
+| `resetAttackDefenseSetting` | Reset flood and scan protection to the defaults, verified against them. | `firewall-traffic:rw` |
+| `setUrlFilterGlobalSetting` | Change the content filter block page and safe search. | `firewall-traffic:rw` |
+| `reorderUrlFilterRules` | Set the order of the gateway or AP URL filter rules (complete list). | `firewall-traffic:rw` |
+| `reorderAcls` | Set the order of gateway, switch or EAP ACLs (complete list). | `firewall-acl:rw` |
+| `reorderGatewayCustomAcls` | Set the order of gateway custom ACLs (complete list). | `firewall-acl:rw` |
+| `clearAclHitCounts` | Reset gateway or gateway custom ACL hit counters. | `firewall-acl:rw` |
+| `createGatewayCustomAcl` | Create a gateway custom ACL from addresses and subnets. | `firewall-acl:rw` |
+| `updateGatewayCustomAcl` | Change a gateway custom ACL; unlisted fields are kept. | `firewall-acl:rw` |
+| `setGatewayCustomAclsState` | Turn listed gateway custom ACLs or their logging on or off. | `firewall-acl:rw` |
+| `deleteGatewayCustomAcls` | Delete gateway custom ACLs by ID. | `firewall-acl:rw` |
+| `setWirelessIdsConfig` | Change wireless IDS status, level and detections; level only changes while enabled. | `security-wids:rw` |
+| `setWirelessIpsConfig` | Change wireless IPS; disabling also turns off deauthentication and dynamic blocking. | `security-wids:rw` |
+| `createIpsAllowEntry` | Exempt an IP, LAN network or subnet from gateway IPS blocking. | `firewall-ids:rw` |
+| `updateIpsAllowEntry` | Change an IPS allow list entry; unlisted fields are kept. | `firewall-ids:rw` |
+| `deleteIpsAllowEntry` | Delete an IPS allow list entry. | `firewall-ids:rw` |
+| `deleteIpsBlockEntry` | Delete an IPS block list entry. | `firewall-ids:rw` |
+| `updateIpsSignature` | Change an IPS signature suppression (all traffic or tracked IPs/subnets). | `firewall-ids:rw` |
+| `deleteIpsSignature` | Delete an IPS signature suppression. | `firewall-ids:rw` |
+| `blockCountry` | Block a country on the given sites, verified per site. | `security-threat:rw` |
+| `unblockCountry` | Stop blocking a country on the given sites. | `security-threat:rw` |
+| `createRadiusProfile` | Create a RADIUS profile; server passwords are redacted in responses. | `auth-profiles:rw` |
+| `updateRadiusProfile` | Change listed RADIUS profile fields; the rest, passwords included, is kept. Built-in profile refused. | `auth-profiles:rw` |
+| `deleteRadiusProfile` | Delete a RADIUS profile; the built-in profile is refused. | `auth-profiles:rw` |
+| `createLdapProfile` | Create an LDAP profile; the bind password is redacted in responses. | `auth-profiles:rw` |
+| `updateLdapProfile` | Change listed LDAP profile fields; the rest, the bind password included, is kept. | `auth-profiles:rw` |
+| `deleteLdapProfile` | Delete an LDAP profile. | `auth-profiles:rw` |
+| `createRadiusUser` | Create a built-in RADIUS server user (password or MAC auth). | `auth-profiles:rw` |
+| `updateRadiusUser` | Change listed built-in RADIUS user fields; the password is kept unless changed. | `auth-profiles:rw` |
+| `deleteRadiusUser` | Delete a built-in RADIUS server user. | `auth-profiles:rw` |
+| `setRadiusServer` | Change the controller built-in RADIUS server; other fields only persist while it is enabled. | `auth-profiles:rw` |
+| `createApGroup` | Create an AP group, optionally moving APs into it. SSIDs are broadcast per AP group. | `wireless-ssid:rw` |
+| `updateApGroup` | Rename an AP group and add or remove APs. | `wireless-ssid:rw` |
+| `deleteApGroup` | Delete an AP group; the default group is refused. | `wireless-ssid:rw` |
+| `setSsidApGroups` | Set the AP groups an SSID is broadcast on (replaces the list). | `wireless-ssid:rw` |
+| `setSsidConfig` | Change one SSID section by ID: band steering, Option 82, enable, Hotspot 2.0, load balance, MAC filter, multicast, rate control, rate limits, Wi-Fi Calling, WLAN schedule. | `wireless-ssid:rw` |
+| `deleteSsid` | Delete an SSID by WLAN group or, without `wlanId`, by site. Clients connected to it are disconnected. | `wireless-ssid:rw` |
+| `createSiteSsid` | Create an SSID for the site (v2) on every AP group or on chosen AP groups, without picking a WLAN group. | `wireless-ssid:rw` |
 | `createLanNetwork` | Create a LAN network / VLAN (gateway interface with subnet and DHCP, or a switch-only VLAN) for segmentation. Gateways and switches re-provision. | `network-lan:rw` |
 | `updateLanNetwork` | Replace an existing LAN network (subnet, DHCP, VLAN, interfaces). Clients on the network can lose connectivity while devices re-provision. | `network-lan:rw` |
 | `deleteLanNetwork` | Delete a LAN network. The primary network is refused; clients on the network lose connectivity. | `network-lan:rw` |
@@ -210,7 +314,7 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `deleteDdnsEntry` | Delete a dynamic DNS entry by ID. | `network-services:rw` |
 | `setUpnpSetting` | Enable or disable UPnP on the gateway. Enabling UPnP lets LAN devices open inbound ports automatically. | `network-services:rw` |
 | `setAlgSetting` | Enable or disable gateway application layer gateways (FTP, H.323, PPTP, SIP, IPsec passthrough). | `network-services:rw` |
-| `setSnmpSetting` | Enable or disable SNMPv1/v2c and SNMPv3 on site devices. The community string and v3 password are write-only and are not verified by readback. | `network-services:rw` |
+| `setSnmpSetting` | Enable or disable SNMPv1/v2c and SNMPv3 on site devices. The community string and v3 password are write-only and are not verified by readback; 6.3 requires them to mix letters, digits and a special character with no character repeated back to back. | `network-services:rw` |
 
 #### Filtering and threat management
 
@@ -238,17 +342,66 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `updateWireguard` | Replace a WireGuard interface, e.g. to enable/disable it or change its listen port. Peers reconnect. | `vpn:rw` |
 | `deleteWireguard` | Delete a WireGuard interface. Its peers can no longer connect. | `vpn:rw` |
 | `deleteWireguardPeer` | Delete a WireGuard peer. That remote device can no longer connect. | `vpn:rw` |
+| `createVpnUser` | Create a VPN user account for L2TP/PPTP, OpenVPN or SSL VPN (v3 route; servers optional). The password is write-only. | `vpn:rw` |
+| `updateVpnUser` | Replace a VPN user account. The controller needs the complete account, including the password. | `vpn:rw` |
+| `deleteVpnUser` | Delete a VPN user account; its active VPN sessions end. | `vpn:rw` |
+| `createSslVpnResource` | Create an SSL VPN resource (IP subnet or domain, with optional protocol and ports). | `vpn:rw` |
+| `updateSslVpnResource` | Modify an SSL VPN resource address, protocol or ports. Name and type cannot change. | `vpn:rw` |
+| `deleteSslVpnResource` | Delete an SSL VPN resource; it leaves every resource group. | `vpn:rw` |
+| `createSslVpnResourceGroup` | Create an SSL VPN resource group from resource IDs. | `vpn:rw` |
+| `updateSslVpnResourceGroup` | Replace the resources of an SSL VPN resource group. Built-in Group_ALL/Group_LAN are refused. | `vpn:rw` |
+| `deleteSslVpnResourceGroup` | Delete an SSL VPN resource group. Built-in Group_ALL/Group_LAN are refused. | `vpn:rw` |
+| `createSslVpnUserGroup` | Create an SSL VPN user group that grants resource groups to its users. | `vpn:rw` |
+| `updateSslVpnUserGroup` | Replace the resource groups or RADIUS/LDAP attribute of an SSL VPN user group. Name cannot change. | `vpn:rw` |
+| `deleteSslVpnUserGroup` | Delete an SSL VPN user group. Omada 6.3 accepts this even while users belong to it. | `vpn:rw` |
+| `createSslVpnLock` | Lock an SSL VPN username or source IP out for 1-1080 minutes. | `vpn:rw` |
+| `updateSslVpnLock` | Change the lock time or target of an SSL VPN lock. | `vpn:rw` |
+| `deleteSslVpnLock` | Remove an SSL VPN lock so the username or IP can connect again. | `vpn:rw` |
+| `setEoGreTunnelConfig` | Enable, disable or change the site EoGRE tunnel. Fields left out are cleared. | `vpn:rw` |
 
 #### Devices and clients
 
 | Tool | Description | Category |
 | --- | --- | --- |
+| `setIotAgingTime` | Set how long an IoT device stays registered without reporting data. | `devices-general:rw` |
 | `locateDevice` | Blink (or stop blinking) the locate LED of an adopted gateway, switch or AP so it can be found physically. Does not affect traffic. | `devices-general:rw` |
 | `forceProvisionDevice` | Force the controller to re-push the full configuration to an adopted device. The device can restart services or radios and briefly drop connected clients. | `devices-general:rw` |
 | `adoptDevice` | Adopt a pending (discovered, not yet managed) device into this site using its default login; devices with changed credentials must be adopted in the controller UI. The controller then provisions it with site configuration, which can reboot it. | `devices-general:rw` |
 | `startDeviceOnlineUpgrade` | Upgrade one adopted device to the latest firmware the controller offers online. Refused when getFirmwareInfo reports no newer version. The device reboots and its clients lose connectivity for several minutes. | `devices-general:rw` |
 | `recoverSwitchPortPoe` | Power-cycle PoE on switch ports (PoE recovery) to reboot powered devices such as cameras or APs. Connected devices lose power and connectivity until they boot. | `devices-switch:rw` |
-| `setClientName` | Rename a client (its display name in the controller). Does not affect connectivity. | `clients:rw` |
+| `createSwitchPortTag` | Create a switch port label. | `devices-switch:rw` |
+| `updateSwitchPortTag` | Rename a switch port label. | `devices-switch:rw` |
+| `deleteSwitchPortTag` | Delete a switch port label; it is removed from every port. | `devices-switch:rw` |
+| `setSwitchGeneralConfig` | Change a switch name, LED, device tags, location, jumbo frame or LAG hash settings (not the SDM template). | `devices-switch:rw` |
+| `startSwitchCableTest` | Start a cable diagnostic; the uplink and ports with devices are refused unless allowDisruption is true. | `devices-switch:rw` |
+| `cancelSwitchCableTest` | Cancel a running cable test. | `devices-switch:rw` |
+| `clearSwitchPortCounters` | Reset the traffic and error counters of switch ports. | `devices-switch:rw` |
+| `setSwitchQosMode` | Switch the site between profile-based switch QoS and QoS rules. Every switch re-provisions its QoS. | `devices-switch:rw` |
+| `createSwitchQosRule` | Create a switch QoS rule (by network, port or custom match) that sets the queue and optional DSCP remark; switches that fail to apply it are reported. | `devices-switch:rw` |
+| `updateSwitchQosRule` | Replace a switch QoS rule, keeping its position. | `devices-switch:rw` |
+| `setSwitchQosRuleStatus` | Enable or disable one switch QoS rule. | `devices-switch:rw` |
+| `reorderSwitchQosRules` | Set the evaluation order of all switch QoS rules, verified by readback. | `devices-switch:rw` |
+| `deleteSwitchQosRule` | Delete a switch QoS rule. | `devices-switch:rw` |
+| `setSwitchQosDscpMapping` | Change the queue each DSCP value lands in; all eight queues and every value 0-63 are required. | `devices-switch:rw` |
+| `setSwitchQosQueueScheduling` | Change the scheduling type and weight of the eight switch QoS queues. | `devices-switch:rw` |
+| `setArpDetectionStatus` | Turn switch ARP detection (DAI and IP source guard) on or off for the site. | `devices-switch:rw` |
+| `createArpDetection` | Add the ARP detection entry of a switch, optionally with static IP-MAC-port bindings. | `devices-switch:rw` |
+| `updateArpDetection` | Replace the ports (with their DAI/IP source guard function) or bindings of a switch ARP detection entry. | `devices-switch:rw` |
+| `deleteArpDetection` | Delete the ARP detection entry of a switch. | `devices-switch:rw` |
+| `setDhcpSnoopingStatus` | Turn switch DHCP snooping on or off for the site. | `devices-switch:rw` |
+| `createDhcpSnooping` | Add the DHCP snooping entry of a switch with its ports. | `devices-switch:rw` |
+| `updateDhcpSnooping` | Replace the ports of a switch DHCP snooping entry. | `devices-switch:rw` |
+| `deleteDhcpSnooping` | Delete the DHCP snooping entry of a switch. | `devices-switch:rw` |
+| `createSwitchStaticRoute` | Add a static route to a switch, checked for IP version; warns for enabled and default routes. | `devices-switch:rw` |
+| `updateSwitchStaticRoute` | Replace a switch static route, including its status. | `devices-switch:rw` |
+| `deleteSwitchStaticRoute` | Delete a switch static route. | `devices-switch:rw` |
+| `createSwitchVrf` | Add a VRF to a switch; nothing is sent to switches that refuse the VRF list. | `devices-switch:rw` |
+| `updateSwitchVrf` | Rename a switch VRF or turn its IPv6 on or off. | `devices-switch:rw` |
+| `deleteSwitchVrf` | Delete a switch VRF. | `devices-switch:rw` |
+| `createCliConfig` | Save a switch CLI configuration (inactive; applying it is not exposed), verified by readback. | `devices-switch:rw` |
+| `updateCliConfig` | Change an inactive switch CLI configuration, keeping fields left out. | `devices-switch:rw` |
+| `deleteCliConfig` | Delete one inactive switch CLI configuration. | `devices-switch:rw` |
+| `setClientName` | Rename a client (its display name in the controller). Does not affect connectivity; 6.3 ignores an empty name, so set the client's hostName to go back. | `clients:rw` |
 | `setClientLockToAp` | Pin a wireless client to specific APs (lock to AP) or remove the pin, e.g. to keep a static IoT device on its nearest AP. Locking to APs out of its range disconnects the client. | `clients:rw` |
 | `authorizeHotspotClient` | Authorize a client on a hotspot (captive portal) network without it completing the portal, granting it internet access. The API reports acceptance only. | `clients:rw` |
 | `unauthorizeHotspotClient` | Revoke hotspot (captive portal) authorization for a client; it must pass the portal again. The API reports acceptance only. | `clients:rw` |
@@ -260,13 +413,257 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `createVoucherGroup` | Create a batch of hotspot guest vouchers. | `hotspot-vouchers:rw` |
 | `deleteVoucherGroup` | Delete a voucher group and revoke its unused vouchers. | `hotspot-vouchers:rw` |
 | `listVoucherGroups` | List hotspot voucher groups with their code counts, limits and validity. Returns every page. | `hotspot-vouchers:r` |
+| `getVoucherSummary` | All-time voucher counts, revenue and duration (current, in use, expired, unused, created). | `hotspot-vouchers:r` |
+| `getVoucherGroupDetail` | Get a voucher group with its print pattern, counts and one page of vouchers (codes grant access). | `hotspot-vouchers:r` |
+| `getVoucher` | Get one voucher with its code, status, limits and usage. | `hotspot-vouchers:r` |
+| `listVoucherGroupOptions` | List voucher group names and IDs for filters (paginated). | `hotspot-vouchers:r` |
+| `getVoucherGroupConfigLimit` | Get the maximum number of vouchers the site can hold. | `hotspot-vouchers:r` |
+| `listVoucherCurrencies` | List the currency codes vouchers can be priced in. | `hotspot-vouchers:r` |
+| `getVoucherGroupSummary` | Voucher counts, amount and duration of one group by status. | `hotspot-vouchers:r` |
+| `listUnusedVoucherCodes` | List the unused voucher codes of a group, as printed. | `hotspot-vouchers:r` |
+| `getPortalCandidates` | List the SSIDs and networks served by captive portals. | `hotspot-vouchers:r` |
+| `getVoucherHistoryStatistics` | Voucher usage over a period (epoch seconds), all groups or one. | `hotspot-vouchers:r` |
+| `getVoucherDurationDistribution` | Used vouchers by duration over a period, all groups or one. | `hotspot-vouchers:r` |
+| `getVoucherPriceDistribution` | Used vouchers by unit price over a period, all groups or one. | `hotspot-vouchers:r` |
+| `deleteVouchers` | Delete selected vouchers of a group by ID; every ID must belong to the group. | `hotspot-vouchers:rw` |
+| `deleteVoucherGroups` | Delete several voucher groups and all their vouchers; only the listed IDs. | `hotspot-vouchers:rw` |
+| `clearExpiredVouchers` | Delete the expired vouchers of the listed groups. | `hotspot-vouchers:rw` |
+| `setVoucherGroupPattern` | Change how the vouchers of a group are printed (logo or title, SSIDs, limits, comments). | `hotspot-vouchers:rw` |
+| `setVoucherCurrency` | Set the currency of voucher prices and statistics. | `hotspot-vouchers:rw` |
+
+#### Hotspot users, operators and sessions
+
+| Tool | Description | Category |
+| --- | --- | --- |
+| `listHotspotLocalUsers` | List hotspot local users. The controller returns passwords in clear text; this tool redacts them. | `hotspot-users:r` |
+| `createHotspotLocalUser` | Create a hotspot local user for portal logins. The password is write-only and not verified by readback. | `hotspot-users:rw` |
+| `updateHotspotLocalUser` | Replace a local user (enable, expiry, password, limits, portals); the username cannot change and at least one portal ID is required. | `hotspot-users:rw` |
+| `deleteHotspotLocalUser` | Delete a hotspot local user. | `hotspot-users:rw` |
+| `listHotspotOperators` | List hotspot operator accounts (passwords redacted). | `hotspot-users:r` |
+| `createHotspotOperator` | Create a hotspot operator; the controller requires a complex password (e.g. with a special character). | `hotspot-users:rw` |
+| `updateHotspotOperator` | Replace a hotspot operator (password, role, sites). | `hotspot-users:rw` |
+| `deleteHotspotOperator` | Delete a hotspot operator. | `hotspot-users:rw` |
+| `listHotspotAuthRecords` | List hotspot authentication records (client, auth type, traffic, session times). | `hotspot-portal:r` |
+| `listAuthSurveys` | List authentication surveys (form authentication) with questions and answer counts. | `hotspot-portal:r` |
+| `getAuthSurvey` | Get one authentication survey. | `hotspot-portal:r` |
+| `listSurveyResults` | List the answers submitted to a survey (paginated). | `hotspot-portal:r` |
+| `getSurveyResult` | Get one submitted survey answer. | `hotspot-portal:r` |
+| `getHotspotLocalUser` | Get one hotspot local user. The password is masked. | `hotspot-portal:r` |
+| `getHotspotOperator` | Get one hotspot operator. The password is masked. | `hotspot-portal:r` |
+| `listHotspotRateLimitProfiles` | List the rate limit profiles available to hotspot vouchers and users. | `hotspot-portal:r` |
+| `createAuthSurvey` | Create an authentication survey portal users answer before access. | `hotspot-portal:rw` |
+| `updateAuthSurvey` | Replace an authentication survey. | `hotspot-portal:rw` |
+| `deleteAuthSurvey` | Delete an authentication survey and its answers. | `hotspot-portal:rw` |
+| `deleteSurveyResults` | Delete selected survey answers by ID. | `hotspot-portal:rw` |
+| `deleteAuthedRecord` | Delete a hotspot authorization record; the client must pass the portal again. | `hotspot-portal:rw` |
+| `deleteExpiredAuthedRecords` | Delete the expired authorization records of a period. | `hotspot-portal:rw` |
+| `extendAuthedRecord` | Change how long an authorized hotspot client stays authorized. | `hotspot-portal:rw` |
+| `deleteHotspotLocalUsers` | Delete several hotspot local users by ID. | `hotspot-portal:rw` |
+| `clearLocalUserDynamicMac` | Forget the devices of a dynamic-MAC-binding local user. | `hotspot-portal:rw` |
+| `disconnectHotspotAuthRecord` | Disconnect a hotspot-authenticated session; the client must pass the portal again. The API reports acceptance only. | `hotspot-portal:rw` |
+| `getHotspotStatistics` | Hotspot dashboard statistics: recent connections and authentication-type distribution. | `hotspot-portal:r` |
+
+#### Time ranges and port schedules
+
+| Tool | Description | Category |
+| --- | --- | --- |
+| `createTimeRangeProfile` | Create a time range profile used by port/PoE schedules and rules. | `profiles:rw` |
+| `updateTimeRangeProfile` | Replace a time range profile; everything referencing it follows the new windows. | `profiles:rw` |
+| `deleteTimeRangeProfile` | Delete a time range profile not referenced by schedules or rules. | `profiles:rw` |
+| `createPortSchedule` | Turn switch ports on only inside a time range profile. | `schedules:rw` |
+| `updatePortSchedule` | Replace a port schedule (status, time range, ports). | `schedules:rw` |
+| `deletePortSchedule` | Delete a port schedule. | `schedules:rw` |
+| `createUpgradeSchedule` | Create a one-time or repeating firmware upgrade schedule; warns when enabled. | `schedules:rw` |
+| `updateUpgradeSchedule` | Replace a firmware upgrade schedule. | `schedules:rw` |
+| `deleteUpgradeSchedule` | Delete a firmware upgrade schedule. | `schedules:rw` |
+| `createRebootSchedule` | Create a daily, weekly or monthly reboot schedule; warns when enabled. | `schedules:rw` |
+| `updateRebootSchedule` | Replace a reboot schedule. | `schedules:rw` |
+| `deleteRebootSchedule` | Delete a reboot schedule. | `schedules:rw` |
+
+#### Profiles
+
+| Tool | Description | Category |
+| --- | --- | --- |
+| `createRateLimitProfile` | Create a client rate limit profile with optional download/upload limits in Kbps. | `profiles:rw` |
+| `updateRateLimitProfile` | Replace the name and limits of a rate limit profile; the built-in Default profile is refused. | `profiles:rw` |
+| `deleteRateLimitProfile` | Delete a rate limit profile; the built-in Default profile is refused. | `profiles:rw` |
+| `createServiceType` | Create a gateway QoS service type (TCP/UDP ports, ICMP type/code or IP protocol number). | `profiles:rw` |
+| `updateServiceType` | Replace a gateway QoS service type; built-in types (ALL, FTP, SSH...) are refused. | `profiles:rw` |
+| `deleteServiceType` | Delete a gateway QoS service type; built-in types are refused. | `profiles:rw` |
+| `createMdnsProfile` | Create a Bonjour (mDNS) service with up to three service IDs such as _airplay._tcp.local. | `profiles:rw` |
+| `updateMdnsProfile` | Replace a Bonjour service; built-in services are refused. | `profiles:rw` |
+| `deleteMdnsProfile` | Delete a Bonjour service; built-in services are refused. | `profiles:rw` |
+| `createApnProfile` | Create an APN profile for LTE/5G gateways (static or dynamic APN, PDP type, PAP/CHAP). | `profiles:rw` |
+| `updateApnProfile` | Replace an APN profile; built-in APN profiles are refused. | `profiles:rw` |
+| `deleteApnProfile` | Delete an APN profile; built-in APN profiles are refused. | `profiles:rw` |
+| `createWifiCallingProfile` | Create a Wi-Fi calling profile with carriers and their ePDG servers. | `profiles:rw` |
+| `copyWifiCallingProfile` | Copy a Wi-Fi calling profile, carriers included, under a new name. | `profiles:rw` |
+| `updateWifiCallingProfile` | Replace the name, description and carriers of a Wi-Fi calling profile. | `profiles:rw` |
+| `deleteWifiCallingProfile` | Delete a Wi-Fi calling profile. | `profiles:rw` |
+| `createOuiProfile` | Create an OUI profile (manufacturer MAC prefixes) for OUI-based VLAN rules; OUIs are sent in upper case. | `wireless-auth:rw` |
+| `updateOuiProfile` | Replace the name and OUIs of an OUI profile. | `wireless-auth:rw` |
+| `deleteOuiProfile` | Delete an OUI profile. | `wireless-auth:rw` |
+
+#### Site services and settings
+
+| Tool | Description | Category |
+| --- | --- | --- |
+| `createPoeSchedule` | Power switch PoE ports only inside a time range profile. Rejects ports that do not supply PoE before sending. | `schedules:rw` |
+| `updatePoeSchedule` | Replace a PoE schedule (status, time range, ports). Rejects ports that do not supply PoE before sending. | `schedules:rw` |
+| `deletePoeSchedule` | Delete a PoE schedule; its ports return to always-on PoE. | `schedules:rw` |
+| `createIpMacBinding` | Create a gateway IP-MAC (ARP) binding on a LAN network or WAN port. | `network-lan:rw` |
+| `exportDhcpReservationToIpMacBinding` | Create an IP-MAC binding from a DHCP reservation, verified by readback; refused when the MAC already has one. | `network-lan:rw` |
+| `updateIpMacBinding` | Replace an IP-MAC binding; fields left out, such as the description, are cleared. | `network-lan:rw` |
+| `deleteIpMacBinding` | Delete an IP-MAC binding. | `network-lan:rw` |
+| `createIotServer` | Create an IoT transport stream that APs send Bluetooth reports to. | `profiles:rw` |
+| `updateIotServer` | Replace an IoT transport stream. | `profiles:rw` |
+| `deleteIotServer` | Delete an IoT transport stream. | `profiles:rw` |
+| `setIotRadioSetting` | Change the AP Bluetooth (IoT) radio setting; partial changes are merged over the current values. | `profiles:rw` |
+| `setSiteMailServer` | Create or update the site mail server for alert emails; it cannot be removed through the Open API. | `profiles:rw` |
+| `setSiteLed` | Turn the LEDs of every device in the site on or off. | `profiles:rw` |
+| `setMulticastRateLimit` | Change the site multicast/broadcast rate limits; rates for disabled protocols are refused. | `profiles:rw` |
+| `setSiteRememberSetting` | Turn "remember devices" on or off for the site. | `profiles:rw` |
+| `setSpeedTestSetting` | Schedule automatic gateway speed tests or turn them off. | `profiles:rw` |
+| `setPortalLogoutSetting` | Change the domain of the captive portal logout URL. | `profiles:rw` |
+| `setIntelliRecoverSetting` | Turn automatic intelli-recover (PoE cycling of unreachable devices) on or off and set its intervals. | `profiles:rw` |
+| `addIntelliRecoverDevices` | Add eligible devices to Intelli Recover monitoring (PoE power-cycle when unreachable), verified by readback. | `profiles:rw` |
+| `removeIntelliRecoverDevices` | Remove devices from Intelli Recover monitoring. | `profiles:rw` |
+| `addIntelliRecoverClients` | Add eligible clients to Intelli Recover monitoring, verified by readback. | `profiles:rw` |
+| `removeIntelliRecoverClients` | Remove clients from Intelli Recover monitoring. | `profiles:rw` |
+
+#### WLAN optimization and radio settings
+
+WLAN optimization (RF planning) and RRM change AP channels, widths and power; previews show the current config, exclusions and run status first.
+
+| Tool | Description | Category |
+| --- | --- | --- |
+| `setRoamingSetting` | Change fast, AI and non-stick roaming; partial changes are merged over the current values. | `wireless-radio:rw` |
+| `setMeshSetting` | Change mesh, auto failover, connectivity detection and full-sector DFS; warns when mesh is turned off. | `wireless-radio:rw` |
+| `setBandSteeringSetting` | Set band steering for multi-band SSIDs: disabled, prefer 5/6 GHz or balance. | `wireless-radio:rw` |
+| `setBeaconControlSetting` | Change beacon interval, DTIM, RTS/fragmentation thresholds, probe responses and airtime fairness per band. | `wireless-radio:rw` |
+| `setRrmSetting` | Turn automatic WLAN optimization (RRM) on or off, optionally inside or outside a time range. | `wireless-radio:rw` |
+| `setRfPlanningConfig` | Choose what a WLAN optimization run deploys (channel, width, band, power), automatic or custom. | `wireless-radio:rw` |
+| `setRfPlanningSchedule` | Schedule WLAN optimization daily, weekly or monthly, or turn the schedule off. | `wireless-radio:rw` |
+| `addRfPlanningExcludedAps` | Keep the listed APs out of WLAN optimization. | `wireless-radio:rw` |
+| `removeRfPlanningExcludedAps` | Include excluded APs in WLAN optimization again. | `wireless-radio:rw` |
+| `startRfPlanning` | Start a WLAN optimization run; APs scan, then change channel, width and power. Refused while a run is in progress. | `wireless-radio:rw` |
+| `startRrmOptimization` | Start an automatic WLAN optimization (RRM) run now on the RRM-capable APs. | `wireless-radio:rw` |
+| `cancelRfPlanning` | Cancel the WLAN optimization run in progress. | `wireless-radio:rw` |
+| `applyRfPlanningHistory` | Deploy a run's recommended config, or restore the config it replaced; verified on the run's current config. | `wireless-radio:rw` |
+| `deleteRfPlanningHistory` | Delete WLAN optimization runs by id; no AP changes. | `wireless-radio:rw` |
+
+#### Sites
+
+| Tool | Description | Category |
+| --- | --- | --- |
+| `createSite` | Create a site (name, region, time zone, scenario, device account, tags, position). | `sites:rw` |
+| `updateSite` | Change a site name, region, time zone, scenario, tags, NTP, DST, address or position. | `sites:rw` |
+| `deleteSite` | Delete a site and all its configuration; refused while it has devices and for the OMADA_SITE_ID site. | `sites:rw` |
+| `createSiteTag` | Create a site tag. | `sites:rw` |
+| `updateSiteTag` | Rename a site tag. | `sites:rw` |
+| `deleteSiteTag` | Delete a site tag; it is removed from every site. | `sites:rw` |
+| `createScenario` | Create a custom site scenario. | `sites:rw` |
+| `deleteScenario` | Delete a custom site scenario; built-in and in-use scenarios are refused. | `sites:rw` |
+| `setSiteJumbo` | Set the jumbo frame size (1518-9216 bytes) of the switches in the site. | `sites:rw` |
+| `setSiteLagHashAlgorithm` | Set how switches spread traffic over LAG members (MAC or IP based). | `sites:rw` |
+| `setSiteDeviceAccount` | Change the device login (web UI and SSH) of every device in the site. The password is masked in results. | `sites:rw` |
+| `createSiteTemplate` | Create a site template with optional setting modules. | `sites:rw` |
+| `renameSiteTemplate` | Rename a site template. | `sites:rw` |
+| `copySiteTemplate` | Copy a site template under a new name. | `sites:rw` |
+| `deleteSiteTemplate` | Delete a site template; refused while sites are bound to it. | `sites:rw` |
+| `createSiteFromTemplate` | Create a site bound to a site template. | `sites:rw` |
+| `bindSiteToTemplate` | Bind a site to a template; the template settings replace the site settings. | `sites:rw` |
+| `unbindSitesFromTemplate` | Unbind sites from a template; they keep their current settings. | `sites:rw` |
+| `syncSitesWithTemplate` | Re-apply a template to bound sites, discarding their overrides. | `sites:rw` |
+
+#### Controller settings
+
+The controller, portal and upgrade port writes are not implemented on purpose: a wrong value cuts access to the controller.
+
+| Tool | Description | Category |
+| --- | --- | --- |
+| `setClientActiveTimeout` | Set the minutes (3-10) without traffic before a client is marked inactive. | `controller:rw` |
+| `setControllerRetention` | Change data retention through the controller-settings route. | `controller:rw` |
+| `setDataRetention` | Change history data retention through the maintenance route. | `controller:rw` |
+| `setDeviceAccessManagement` | Turn device web management (HTTP/HTTPS) and app discovery on or off. | `controller:rw` |
+| `setUiInterface` | Change the UI time zone display and refresh rate; other UI fields are kept. | `controller:rw` |
+| `setExperienceImprovement` | Join or leave the TP-Link user experience improvement program. | `controller:rw` |
+| `setGeneralSettings` | Change the controller name, region, time zone and DST. | `controller:rw` |
+| `setRadiusProxy` | Turn the controller RADIUS proxy on or off, with port and options. | `controller:rw` |
+| `setRemoteLogging` | Send controller logs to a remote syslog server, or stop. | `controller:rw` |
+| `setControllerLogging` | Set the controller log level: AUTO, or CUSTOM per module. | `controller:rw` |
+| `setClientRecognition` | Turn client recognition on or off. | `controller:rw` |
+| `setClientDetailInformation` | Turn client recognition, health, history and data trend recording on or off. | `controller:rw` |
+| `createWebhook` | Create a controller webhook (1-3 URLs, retry policy, template, secret). | `controller:rw` |
+| `updateWebhook` | Change a webhook URLs, retry policy, template or secret. | `controller:rw` |
+| `deleteWebhook` | Delete a controller webhook. | `controller:rw` |
+| `testWebhook` | Send a test event to webhook URLs and return the delivery status. | `controller:rw` |
+| `sendTestMail` | Send a test email through an SMTP server. | `controller:rw` |
+| `checkControllerUpdate` | Check TP-Link for a newer controller version; nothing is installed. | `controller:rw` |
+| `setLicenseAutoActive` | Turn automatic license activation for new devices on or off. | `controller:rw` |
+
+#### Dashboard tabs
+
+| Tool | Description | Category |
+| --- | --- | --- |
+| `createDashboardTab` | Create an empty custom dashboard tab. | `dashboard:rw` |
+| `renameDashboardTab` | Rename a dashboard tab. | `dashboard:rw` |
+| `resetDashboardTab` | Reset a built-in tab to its defaults; custom tabs are refused. | `dashboard:rw` |
+| `deleteDashboardTab` | Delete a dashboard tab; the Overall tab is refused. | `dashboard:rw` |
+| `setDashboardTabCards` | Set the cards of one tab; every other tab is sent unchanged so none is deleted. | `dashboard:rw` |
+
+#### Logs and notifications
+
+| Tool | Description | Category |
+| --- | --- | --- |
+| `setGlobalLogNotifications` | Change which controller-wide logs are recorded, emailed or sent to a webhook, by key. | `logs:rw` |
+| `setSiteLogNotifications` | Change which site logs are recorded, emailed or sent to a webhook, by key. | `logs:rw` |
+| `setGlobalAuditNotifications` | Change which controller-wide audit categories go to a webhook. | `logs:rw` |
+| `setSiteAuditNotifications` | Change which site audit categories go to a webhook. | `logs:rw` |
+| `resetGlobalLogNotifications` | Reset every controller-wide log notification to the defaults. | `logs:rw` |
+| `resetSiteLogNotifications` | Reset every site log notification to the defaults. | `logs:rw` |
+| `resolveSiteAlerts` | Mark selected site alerts as resolved, by ID (never "all"). | `logs:rw` |
+| `deleteSiteEventLogs` | Delete selected site event logs by ID (never "all"). | `logs:rw` |
+| `deleteSiteAlertLogs` | Delete selected site alert logs by ID (never "all"). | `logs:rw` |
+| `deleteGlobalEventLogs` | Delete selected controller-wide event logs by ID (never "all"). | `logs:rw` |
+| `deleteGlobalAlertLogs` | Delete selected controller-wide alert logs by ID (never "all"). | `logs:rw` |
+
+#### Incidents and reports
+
+| Tool | Description | Category |
+| --- | --- | --- |
+| `setIncidentStatus` | Mark selected incidents unresolved, resolved or ignored, by ID (never "all"). | `insights:rw` |
+| `deleteIncidents` | Delete selected incidents by ID (never "all"). | `insights:rw` |
+| `setAnomalyEventSetting` | Turn detection of one anomaly on or off, with severity and thresholds. | `insights:rw` |
+| `setAnomalyNotification` | Change which incidents are emailed; merged over the current setting. | `insights:rw` |
+| `createReportTab` | Create a custom network report tab. | `dashboard:rw` |
+| `updateReportTab` | Replace a custom network report tab; built-in tabs are refused. | `dashboard:rw` |
+| `deleteReportTabs` | Delete custom network report tabs by ID; built-in tabs are refused. | `dashboard:rw` |
+
 ### Site & Client
 
 | Tool                         | Description                                                                  |
 | ---------------------------- | ---------------------------------------------------------------------------- |
 | `listSites` | Lists all sites configured on the controller. |
+| `getDisasterMode` | Gets the Japan disaster mode status of the site. |
+| `getSiteSettingUsage` | Shows which features the site has configured (virtual WAN, VPNs, QoS, IPS/IDS, IP-MAC binding...), one boolean each. |
 | `getSiteCapacity` | Get site capacity settings including maximum device and client counts. |
+| `listSiteTags` | List the site tags with their IDs. |
+| `listScenarios` | List site scenarios and whether each is built in. |
+| `listPlacedSitePositions` | List sites placed on the global map with coordinates. |
+| `listUnplacedSitePositions` | List sites not yet placed on the global map (paginated, name search). |
+| `getSiteOverrides` | Show which settings of the given sites override their site template. |
+| `getSiteHealthOverview` | Get the global-map health overview of a site (device and client health, incidents, alerts). |
+| `getSiteJumbo` | Get the switch jumbo frame size of the site. |
+| `getSiteLagHashAlgorithm` | Get the switch LAG hash algorithm of the site. |
+| `listSiteTemplateModules` | Setting modules a new site template can include. |
+| `listSiteTemplateAllModules` | Every site template module for basic and pro sites. |
+| `getSiteTemplateSpecification` | Features a site template supports. |
+| `getSiteTemplateCapacity` | Capacity limits of a site template. |
+| `listSiteTemplateBoundSites` | Sites bound to a template with sync status and overrides (paginated). |
+| `listSitesAvailableForTemplate` | Sites that can be bound to a template (paginated). |
 | `getSiteDetail` | Get detailed information about a site, including name, region, timezone, and configuration. |
+| `getSitesStatistic` | Get device, client, health and upgrade counts of up to 100 sites. Requires `siteIds`. |
 | `getSiteDeviceAccount` | Get device account settings for a site. |
 | `getSiteNtpStatus` | Get NTP server status and configuration for a site. |
 | `getSiteRememberSetting` | Get the remember device setting for a site. |
@@ -274,36 +671,109 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `getSiteUrl` | Get the URL associated with a site for OpenAPI access. |
 | `getSiteTemplateConfig` | Get configuration settings for a site template. Requires `siteTemplateId`. |
 | `getSiteTemplateDetail` | Get detailed information about a site template. Requires `siteTemplateId`. |
-| `getSiteTemplateList` | List all site templates configured on the controller. |
+| `getSiteTemplateList` | List the site templates with their bound-site counts (paginated). |
 | `listClients` | Lists active client devices for a site. |
 | `getClient` | [DEPRECATED] Use `listClients` instead. When you have a client MAC, `getClientDetail` is also available. This tool filters the site client list in-process. |
 | `listMostActiveClients` | Gets the most active clients sorted by traffic usage. |
 | `listClientsActivity` | Gets client activity statistics over time. |
 | `listClientsPastConnections` | Gets past connection history for clients.                                    |
-| `setClientRateLimit` | Sets custom bandwidth limits for a specific client. |
-| `setClientRateLimitProfile` | Applies a predefined rate limit profile to a specific client. |
-| `disableClientRateLimit` | Disables bandwidth rate limiting for a specific client. |
-| `blockClient` | Blocks a client from network access with an auditable mutation summary. |
-| `unblockClient` | Restores a blocked client to network access with an auditable mutation summary. |
-| `reconnectClient` | Forces a client to reconnect with an auditable mutation summary. |
-| `rebootDevice` | Reboots a managed device with an auditable mutation summary. |
-| `setDeviceLed` | Changes a device LED state with an auditable mutation summary. |
+| `getClientConnectionHistory` | Get the connection and roaming history of one client (epoch milliseconds). |
+| `getClientTimeline` | Get timeline events of one client: connection, association, roaming or disconnection. |
+| `getClientHealthDetail` | Get the health of one client for a time range (epoch milliseconds). |
+| `getClientHealthTimeline` | Get the health score timeline of one client (epoch milliseconds). |
+| `getClientSearchFieldOptions` | Get the values available for the client list filters. |
+| `getClientCorrectionOptions` | Get the client device types a client can be corrected to. |
+| `getClientLinkTopology` | Get the path from one client through APs and switches to the gateway. |
+| `getClientStats` | Get traffic and signal statistics of one client at 5-minute, hourly or daily granularity (epoch seconds). |
+| `getClientIncidentCounts` | Get incident counts for a set of clients. |
+| `setClientRateLimit` | Sets custom download/upload limits for a client, 1-1024 Kbps or Mbps, and verifies them by readback. |
+| `setClientRateLimitProfile` | Applies an existing rate limit profile to a client and verifies it by readback. |
+| `disableClientRateLimit` | Removes a client's custom limits or rate limit profile and verifies by readback. |
+| `blockClient` | Blocks a client from network access and verifies the blocked state by readback. |
+| `unblockClient` | Restores a blocked client to network access and verifies by readback. |
+| `reconnectClient` | Forces a wireless client to reconnect, after confirming the client exists. |
+| `rebootDevice` | Reboots one adopted device after confirming it is in the site; previews the target by default and reports the reboot as `submitted` (check `listDevices` for its return). |
+| `setDeviceLed` | [DEPRECATED] Calls a route absent from the official Open API spec; use `setApConfig` (general-config) or `setGatewayConfig` for `ledSetting`. |
 ### Device
 
 | Tool                   | Description                                                                       |
 | ---------------------- | --------------------------------------------------------------------------------- |
 | `listDevices` | Lists provisioned devices for a given site. |
+| `listIotTransmitPower` | Lists IoT-capable devices with their broadcast transmit power (paginated). |
+| `getDeviceStatistics` | Get 5-minute, hourly or daily statistics samples of an AP, gateway, switch or OLT. Requires `deviceMac`, `deviceType`, `granularity`, `start`, `end`, `attrs`. |
+| `getDeviceTimeline` | Get the online intervals of one device between `start` and `end` (epoch seconds). Requires `deviceMac`. |
+| `checkDeviceMacType` | Check whether a MAC is a device in the site and its type. Requires `deviceMac`. |
+| `getDeviceAdoptResult` | Get the result of the last adoption of a device. Requires `deviceMac`. |
+| `getDeviceOnlineUpgradeResult` | Get the result of the last online firmware upgrade of a device. Requires `deviceMac`. |
+| `getDeviceRememberConfig` | Get a device's remember setting (0 off, 1 on, 2 follow site). Requires `deviceMac`. |
+| `getDeviceUplinkInfo` | Get the upstream device, port, speed and duplex of chosen devices. Requires `deviceMacs`. |
+| `getDeviceIncidentCounts` | Get open incident counts of chosen devices in one site or controller-wide (`global`). Requires `deviceMacs`. |
+| `checkRadsecUnsupportedDevices` | Check whether the site has devices that cannot run RadSec. |
+| `listBridgeGroupDevices` | List devices already in a bridge group or still ungrouped, one page at a time. Requires `grouped`. |
+| `getFirmwareCheckTask` | Get the result of a latest-firmware check: which devices have newer firmware. Requires `taskId`. |
 | `getDevice` | [DEPRECATED] Use `listDevices` instead and filter results client-side. This tool filters the site device list in-process; there is no dedicated device-detail endpoint. |
 | `searchDevices` | Searches for devices globally across all sites the user has access to. |
 | `listDevicesStats` | Queries statistics for global adopted devices with pagination and filtering. |
 | `getSwitchStackDetail` | Retrieves detailed configuration and status for a switch stack.                   |
 | `getSwitchDetail` | Fetches detailed configuration and status for a specific switch. |
+| `listSwitchPortPoeInfo` | List PoE state, power, voltage, current and PD class for every switch port in the site. |
+| `listSwitchPortOverview` | List every switch port in the site with link, speed, duplex, profile and STP state. |
+| `listSwitchPortCounters` | List traffic, error and drop counters for every switch port in the site. |
+| `getSwitchPortView` | Get the per-switch summary of the controller ports view. |
+| `getSwitchQosMode` | Get the site switch QoS mode (profile-based or QoS rules, and whether the move to rules is complete). |
+| `listSwitchQosRules` | List the switch QoS rules in evaluation order, with queue, DSCP remark and bound ports. |
+| `getSwitchQosDscpMapping` | Get the switch QoS queue-to-DSCP map. |
+| `getSwitchQosQueueScheduling` | Get the scheduling type and weight of each switch QoS queue. |
+| `listSwitchQosSelectableDevices` | List the switches (or only their MACs) a QoS rule of a given type can bind to. |
+| `listSwitchQosUpgradableDevices` | List switches that can move from profile-based QoS to QoS rules. |
+| `getSwitchQosDeviceInfo` | Get brief info and capabilities of chosen switches for QoS rules. Requires `switchMacs`. |
+| `getArpDetectionStatus` | Get whether switch ARP detection is on for the site and whether DHCP snooping fills its binding table. |
+| `listArpDetections` | List the switch ARP detection entries (ports per switch), without the full port dump. |
+| `listArpDetectionSwitches` | List switches that support ARP detection, with their ports and the uplink/downlink ports the controller does not allow. |
+| `getArpDetectionPortVlans` | Get the networks and VLANs on each port and LAG of a switch, for IP-MAC-port bindings. Requires `switchMac`. |
+| `getDhcpSnoopingStatus` | Get whether switch DHCP snooping is on for the site. |
+| `listDhcpSnooping` | List the switch DHCP snooping entries (ports per switch), without the full port dump. |
+| `listDhcpSnoopingSwitches` | List switches that support DHCP snooping, with their ports and the uplink/downlink ports the controller does not allow. |
+| `getDhcpSnoopingBindings` | Get the IP-MAC bindings DHCP snooping learned on chosen ports of a switch. Requires `switchMac`, `ports`. |
+| `listSwitchRoutingTable` | Get the routing table of a switch. Requires `switchMac`. |
+| `listSwitchOspfNeighbors` | Get the OSPF neighbor table of a switch. Requires `switchMac`. |
+| `getSwitchSdmUsage` | Get the hardware table entries a switch uses per SDM category. Requires `switchMac`. |
+| `getSwitchL3SdmTemplate` | Get the SDM template a switch runs. Requires `switchMac`. |
+| `getSwitchRpvstInstances` | Get the Rapid PVST+ instances of a switch. Requires `switchMac`. |
+| `getSwitchesRpvstInstances` | Get the Rapid PVST+ VLAN instances of several switches. Requires `switchMacs`. |
+| `getSwitchStpInstanceDetail` | Get one spanning tree instance of a switch. Requires `switchMac`, `stp`. |
+| `listSwitchStaticRoutes` | List the static routes of a switch. Requires `switchMac`. |
+| `listSwitchVrfs` | List the VRFs of a switch. Requires `switchMac`. |
+| `getSwitchNetworkVlanPorts` | Get the ports and LAGs of a switch that carry a network VLAN. Requires `switchMac`, `networkId`, `vlan`. |
+| `listNetworkVlanSwitches` | List the switches that carry a network VLAN, with compact ports. Requires `networkId`, `vlan`. |
+| `getSwitchesCommonNetworks` | Get the networks present on every one of several switches. Requires `switchMacs`. |
+| `getSwitchesHealthTimeline` | Get the health score timeline of several switches. Requires `switchMacs`, `start`, `end`. |
+| `getSwitchPortLayouts` | Get the front-panel port layout of switch models with a non-standard layout (controller-wide). |
+| `listCliConfigs` | List switch CLI configurations of one type (site, device or model CLI), paginated. Requires `cliType`. |
+| `listPoePorts` | Lists the PoE-capable devices of the site with their PoE port IDs. |
+| `getSwitchSupport` | Shows whether the site has L2 switches and enterprise switches. |
+| `getCliConfig` | Get one switch CLI configuration with its commands. Requires `cliType`, `configId`. |
+| `listCliDevices` | List switches a CLI configuration can target (or, with `forImport`, import variables from). |
+| `listCliModels` | List switch models a model CLI can target. |
+| `getSwitchStatistics` | Get the statistics view of a switch: ports, link, PoE, traffic and uplink. Requires `switchMac`. |
+| `getSwitchStatisticsChart` | Get 5-minute CPU, memory and per-port traffic samples of a switch. Requires `switchMac`, `start`, `end`, `attrs`. |
+| `listSwitchLldpNeighbors` | List LLDP neighbors per port of a switch (uplinks, APs). |
+| `listSwitchInterfaces` | List the VLAN interfaces of a switch. |
+| `getSwitchInterfacesBrief` | Get the brief list of a switch's VLAN interfaces. |
+| `listSwitchPortLagNetworks` | List the networks used on a switch's ports and LAGs. |
+| `listSwitchNetworksDetail` | List each network on a switch with its native, tagged and untagged ports and LAGs. |
+| `getSwitchExistingNetworks` | Get the networks that exist on a switch. |
+| `listSwitchDhcpUsers` | List DHCP users seen by a switch. |
+| `getSwitchDdmInfo` | Get SFP digital diagnostics (DDM) of a switch. |
+| `getSwitchHealthDetail` | Get switch health (CPU, memory, ports) for a time range in epoch milliseconds. |
+| `getSwitchHealthTimeline` | Get the switch health score timeline for a time range in epoch milliseconds. |
+| `listSwitchPortTags` | List the switch port labels of the site. |
 | `getGatewayDetail` | Fetches detailed configuration and status for a specific gateway. |
 | `getGatewayWanStatus` | Gets WAN port status for a specific gateway. |
 | `getGatewayLanStatus` | Gets LAN port status for a specific gateway. |
 | `getGatewayPorts` | Gets port information for a specific gateway. |
 | `getApDetail` | Fetches detailed configuration and status for a specific access point. |
-| `getApRadios` | Gets radio information for a specific access point. |
+| `getApRadios` | Gets per-band radio traffic counters (packets, bytes, drops, errors, retries) for an access point. |
 | `getStackPorts` | Gets port information for a switch stack. |
 | `listPendingDevices` | Lists devices pending adoption in a site. |
 | `getAllDeviceBySite` | Gets all devices in a site including offline and disconnected devices. |
@@ -337,12 +807,70 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `getSitesApsLoadBalance` | Get load balance configuration for an AP. Requires `apMac`. |
 | `getSitesApsOfdma` | Get OFDMA configuration for an AP. Requires `apMac`. |
 | `getSitesApsPowerSaving` | Get power saving configuration for an AP. Requires `apMac`. |
+| `createDeviceTag` | Create a device tag, verified by readback. Requires `name`. |
+| `renameDeviceTag` | Rename a device tag, verified by readback. Requires `tagId`, `name`. |
+| `deleteDeviceTag` | Delete a device tag; the preview lists the devices that lose it. Requires `tagId`. |
+| `setDeviceTags` | Replace the tag set of chosen devices, verified from the device list. Requires `deviceMacs`, `tagIds`. |
+| `setDeviceRememberConfig` | Set a device's remember setting (0, 1 or 2), verified by readback. Requires `deviceMac`, `remember`. |
+| `startFirmwareCheck` | Ask the cloud for the latest firmware of every device in the site (nothing is upgraded); returns a task ID. |
 | `setApPowerSaving` | Updates AP power saving configuration with support checks and dry-run preview. Requires `apMac`. |
+| `setApSsidOverrides` | Override SSIDs on one AP only (disable, rename, password, VLAN), verified against the effective SSID state. Requires `apMac`. |
+| `setApVlanSettings` | Change the management and VoIP VLAN of one AP, verified by readback. Requires `apMac`. |
+| `setApsVlanSettings` | Apply one management/VoIP VLAN setting to several APs; refused APs are listed and the rest verified. Requires `apMacs`. |
+| `setApLagConfig` | Turn uplink LAG of one dual-uplink AP on or off or change its hash mode, verified by readback. Requires `apMac`. |
+| `setApsLagConfig` | Apply one LAG setting to several APs; per-AP refusals (-39413) are listed and the rest verified. Requires `apMacs`. |
+| `setApAntennaSetting` | Change the antenna mode and gain of an AP with switchable antennas, verified by readback. Requires `apMac`. |
+| `setApManagementWlan` | Change the management SSID of an AP that offers one, verified by readback (PSK write-only). Requires `apMac`. |
+| `setApUplinkConfig` | Choose the uplink port of an AP with several Ethernet ports, or automatic, verified by readback. Requires `apMac`. |
+| `setApsPortConfig` | Configure the same LAN ports (status, VLAN, PoE out, rate limits) on several APs with downlink ports. Requires `apMacs`. |
+| `startApPairingWindow` | Open the pairing window of a bridge main AP. Requires `apMac`. |
+| `stopApPairingWindow` | Close the pairing window of a bridge main AP. Requires `apMac`. |
+| `changeApBridgeRole` | Swap the main and client roles of a point-to-point bridge pair. Requires `mainMac` and `clientMac`. |
+| `startApSpeedTest` | Start a speed test between a main AP and its mesh or bridge client. Requires `apMac` and `childMac`. |
+| `updateApGpsLocation` | Replace an AP's stored location with the position its GPS reports. Requires `apMac`. |
+| `moveApsToSite` | Move APs to another site, verified by listing them in the target site. Requires `apMacs` and `targetSiteId`. |
+| `startApRfScan` | Start an RF scan on an AP; clients on the scanned bands lose service while it runs. Requires `apMac`. |
+| `startBatchInterferenceDetection` | Start interference detection on the listed APs only; returns the run's `historyId`. Clients can see short interruptions. |
+| `startApInterferenceDetection` | Start interference detection on one AP; clients can see short interruptions. Requires `apMac`. |
+| `deleteInterferenceDetectionHistory` | Delete one batch interference detection run. Requires `historyId`. |
+| `startApSpectralScan` | Start an environment (spectral) scan on an AP; its clients can lose service until it is stopped. Requires `apMac`. |
+| `stopApSpectralScan` | Stop an environment (spectral) scan so the AP returns to normal service. Requires `apMac`. |
 | `setApChannelLimit` | Updates AP channel-limit configuration with support checks and dry-run preview. Requires `apMac`. |
 | `setApConfig` | Updates documented AP configuration families with dry-run preview. Covers AP general, IP, IPv6, QoS, radio, service, load-balance, OFDMA, trunk, bridge, WLAN group, port, channel, AFC, and antenna settings. Setter-only families return planned payloads and an explicit warning when controller readback is unavailable. Requires `apMac`. |
 | `getSitesApsTrunkSetting` | Get trunk port setting for an AP. Requires `apMac`. |
 | `getSitesApsBridge` | Get bridge configuration for an AP. Requires `apMac`. |
 | `listSitesApsPorts` | List ports for an AP. Requires `apMac`. |
+| `getApAfcStatus` | Get the AFC (6 GHz standard power) status of an AP. Requires `apMac`. |
+| `getApLanTraffic` | Get the wired LAN traffic counters of an AP. Requires `apMac`. |
+| `getApInterferenceDetectionStatus` | Get the interference detection status of an AP. Requires `apMac`. |
+| `listInterferenceDetectionAps` | List the APs that can run interference detection (an AP drops out while it scans). |
+| `getInterferenceDetectionUnsupportedAps` | Get the MACs of APs that cannot run interference detection. |
+| `getBatchInterferenceDetectionStatus` | Get the status of batch interference detection runs. Requires `historyIds`. |
+| `listInterferenceDetectionHistory` | List batch interference detection runs with their APs and checks. |
+| `listInterferenceDetectionHistoryAps` | List the APs of a batch run and what each can measure. Requires `historyId`. |
+| `getInterferenceDetectionHistoryChannelLoad` | Get the channel utilization one AP measured in a batch run. Requires `historyId` and `apMac`. |
+| `listInterferenceDetectionHistoryInterference` | List the non-Wi-Fi interference a batch run found. Requires `historyId`. |
+| `listInterferenceDetectionHistoryWifiInterference` | List the neighbouring Wi-Fi networks a batch run found, for every AP or one radio of one AP. Requires `historyId`. |
+| `getApChannelLoad` | Get the channel utilization from the latest interference detection on an AP. Requires `apMac`. |
+| `listApInterference` | List the non-Wi-Fi interference from the latest detection on an AP. Requires `apMac`. |
+| `listApWifiInterference` | List the neighbouring Wi-Fi networks from the latest detection on an AP. Requires `apMac`. |
+| `getApSpectralScanResult` | Get decoded results of a running environment (spectral) scan on an AP. Requires `apMac` and `times`. |
+| `getApSpectralScanHistory` | Get the decoded last environment (spectral) scan of an AP. Requires `apMac`. |
+| `exportInterferenceDetectionHistory` | Export the Wi-Fi networks a batch interference detection run found, as CSV text. Requires `historyId`. |
+| `exportApInterferenceDetection` | Export the Wi-Fi networks the latest interference detection on an AP found, as CSV text. Requires `apMac`. |
+| `getApL3Access` | Get the L3 access setting of an AP. Requires `apMac`. |
+| `getApLagConfig` | Get the uplink LAG setting of an AP, or whether it is unsupported. Requires `apMac`. |
+| `getApManagementWlan` | Get the management SSID of an AP. Requires `apMac`. |
+| `getApVlanSettings` | Get the management and VoIP VLAN of an AP (v2 route). Requires `apMac`. |
+| `getApAntennaSetting` | Get the antenna mode and per-band gain of an AP with switchable antennas. Requires `apMac`. |
+| `getApBridgeInfo` | Get the point-to-point bridge group (main AP and client APs) of a bridge AP. Requires `apMac`. |
+| `getApPairingWindowResult` | Get the pairing window state and the client APs found by a bridge AP. Requires `apMac`. |
+| `listApMeshCandidateParents` | List the APs a mesh AP could use as its uplink parent, with hops, RSSI and the recommended one. Requires `apMac`. |
+| `getApsChannelInfo` | Get the channels, DFS flags, power and widths each radio of the listed APs may use. Requires `apMacs`. |
+| `listApPortVlans` | List the VLANs on the LAN ports of an AP. Requires `apMac`. |
+| `getApSsidOverrides` | Get the per-AP SSID overrides of an AP, with the ssidEntryId values for `setApSsidOverrides`. Requires `apMac`. |
+| `getApRfScanResult` | Get the latest RF scan result of an AP. Requires `apMac`. |
+| `listLockToApAps` | List the APs that clients can be locked to. |
 | `getSitesSwitchesEs` | Get ES switch details. Requires `switchMac`. |
 | `getSitesSwitchesEsGeneralConfig` | Get ES switch general configuration. Requires `switchMac`. |
 | `listSitesCableTestSwitchesPorts` | List cable test port info for a switch. Requires `switchMac`. |
@@ -350,7 +878,7 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `getUpgradeOverviewCritical` | Get the number of devices/models with critical firmware upgrades available. |
 | `getUpgradeOverviewTryBeta` | Get the current status of the try-beta firmware upgrade switch. |
 | `listUpgradeFirmwares` | List available firmware packages for upgrade (paginated). |
-| `listUpgradeOverviewFirmwares` | List firmware overview for upgradeable devices (paginated). |
+| `listUpgradeOverviewFirmwares` | List the firmware available per model for one release channel (stable by default; paginated). |
 | `listSitesStacks` | List switch stacks in a site (paginated). |
 | `getSitesDeviceWhiteList` | Get the device adoption whitelist for a site (paginated). |
 | `listSitesSettingIotDevices` | List devices in a site that support Bluetooth advertising (iBeacon) (paginated). |
@@ -365,6 +893,8 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | Tool                          | Description                                                                 |
 | ----------------------------- | --------------------------------------------------------------------------- |
 | `getInternetInfo` | Gets internet configuration information for a site. |
+| `getAvailableWanPorts` | Lists the WAN ports a gateway feature can use. Requires `function`. |
+| `listAvailableVirtualWans` | Lists the WAN ports a virtual WAN can be created on. |
 | `getInternet` | [DEPRECATED] Use `getInternetInfo` instead. Gets full WAN/Internet configuration for the site gateway. |
 | `getInternetBasicPortInfo` | Gets WAN port summary/basic info for the site gateway. |
 | `getInternetLoadBalance` | Gets WAN load balancing configuration (failover/load balance). |
@@ -383,20 +913,109 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `getPortForwardingStatus` | Gets port forwarding status and rules. Required: `type` (`user` or `upnp`). Optional: `page` (default 1), `pageSize` (default 50). |
 | `getLanNetworkList` | [DEPRECATED] Use `getLanNetworkListV2` instead. This tool aggregates all pages; getLanNetworkListV2 is explicitly paginated. |
 | `getLanNetworkListV2` | Get the LAN network list using the v2 API, with richer VLAN and DHCP data (paginated). |
+| `getLanNetworkListV3` | List LAN networks with full settings from the v3 route (paginated). |
+| `listVlanPurposeNetworks` | List VLAN-only networks (paginated). |
+| `listNetworkVlanDevices` | List the devices that carry a network's VLAN. Requires `networkId`, `vlan`. |
+| `listNetworkVlanPorts` | List, per switch, the ports and clients on a network's VLAN (paginated). Requires `networkId`, `vlan`. |
+| `listNetworkVlanSsids` | List the SSIDs that use a network's VLAN (paginated). Requires `networkId`, `vlan`. |
+| `getNetworkVlanDeviceSupportPorts` | Show which device ports can carry a network's VLAN. Requires `networkId`, `vlan`. |
+| `listDhcpServerDevices` | List devices that can serve DHCP for a network, with their capabilities (paginated). |
+| `listNetworkClients` | List clients that can be chosen in network settings (paginated). |
+| `getNetworkProcess` | Get the delivery state of a LAN network change (`brief` for the state only). Requires `networkId`. |
+| `getNetworkDhcpServerCapabilities` | Show what a network's DHCP server can report. Requires `networkId`. |
+| `getNetworkDhcpServerInfo` | Get a network's DHCP pool and free address count. Requires `networkId`. |
+| `listLanSwitchSettings` | List, per switch, the ports using each port profile (paginated). |
+| `listIsolationInterfaces` | List LAN network interfaces with their isolation state. |
 | `getInterfaceLanNetwork` | Gets interface-level LAN network bindings. Optional type filter. |
 | `getInterfaceLanNetworkV2` | Get interface-level LAN network bindings (v2 API). Returns richer per-interface VLAN and network data. |
 | `getLanProfileList` | Gets the list of LAN profiles configured in a site. |
+| `listSwitchProfiles` | List switch port profiles (v2) one page at a time, with their networks, PoE, 802.1X, isolation, bandwidth and spanning tree settings. |
+| `listNetworkSwitches` | List the switches that carry the given LAN networks. |
+| `checkVlanPortSupport` | Check, per device and port, whether ports can carry the given VLANs. Nothing is changed. |
+| `listNetworkDevicePorts` | Show the port state of chosen devices for a network VLAN before creating or changing the network. |
+| `checkLanNetwork` | Validate a new LAN network, or a change to one, without saving it. |
+| `listNativeNetworkSwitches` | List the switches whose port profiles use the given networks as native network. |
 | `getApLoadBalance` | [DEPRECATED] Use `getSitesApsLoadBalance` instead. Same endpoint, retained for backward compatibility. getSitesApsLoadBalance is the canonical tool name. |
 | `getApOfdmaConfig` | [DEPRECATED] Use `getSitesApsOfdma` instead. Same endpoint, retained for backward compatibility. getSitesApsOfdma is the canonical tool name. |
 | `getMulticastRateLimit` | Get multicast rate limit settings for a site. |
 | `getWlanGroupList` | Gets the list of WLAN groups configured in a site. |
 | `getSsidList` | Gets the list of SSIDs in a WLAN group. |
+| `countWlanGroups` | Count the WLAN groups of a site and report whether the limit is reached. |
 | `getSsidDetail` | Gets detailed information for a specific SSID. Required: `wlanId` and `ssidId`. |
-| `listAllSsids` | Lists wireless SSIDs across all WLAN groups. |
+| `listAllSsids` | Lists the AP and wireless-router SSIDs of all WLAN groups, one row per SSID. |
+| `getPortal` | Gets one portal; secrets redacted. |
+| `getPortalCustomization` | Gets the page customization of a portal. |
+| `getPortalDomain` | Gets the portal domain setting. |
+| `listRebootSchedules` | Lists device reboot schedules. |
+| `getSiteTopology` | Gets the site topology (v2, or v3 with a status filter). |
+| `listTopologyNodes` | Lists candidate topology root nodes. |
+| `listTopologyDeviceClients` | Lists clients attached to one device. |
+| `listTopologyClientsOfDevices` | Lists clients of several devices. |
+| `getTopologyAvailableNetworks` | Lists networks and SSIDs the map can filter by. |
+| `getTopologyAvailableVlans` | Lists VLANs the map can filter by. |
+| `listTopologyAvailableSsids` | Lists SSIDs the map can filter by. |
+| `getTopologyDiscoveryStatus` | Gets the topology discovery status. |
+| `listTopologyIsolatedDevices` | Lists isolated and preconfigured devices. |
+| `searchTopology` | Searches devices and clients in the topology. |
+| `listTopologyVlanDevices` | Lists devices that carry one VLAN. |
+| `listTopologySsidDevices` | Lists devices that broadcast one SSID. |
+| `getMultiSiteTopology` | Gets the topology of several sites. |
+| `listCaptureCapableDevices` | Lists devices that support packet capture. |
+| `listCaptureInterfaces` | Lists the ports and radios a device can capture on. |
+| `getCaptureStatus` | Gets the status of a packet capture. |
+| `getLastCaptureDevice` | Gets the device of the last packet capture. |
+| `getReportEmailSchedule` | Gets the scheduled report email setting. |
+| `getRemoteLoggingTip` | Gets the effective site syslog target hint. |
+| `listSnmpIncompatibleDevices` | Lists devices that do not support the SNMP version. |
+| `listEapDot1xCandidates` | Lists APs that can take part in EAP 802.1X. |
+| `listSwitchDot1xCandidates` | Lists switches that can take part in 802.1X. |
+| `getLanNetwork` | Gets one LAN network. |
+| `listAllLanNetworks` | Lists every network of a site without paging. |
+| `listDhcpClients` | Lists the DHCP leases of every DHCP server of a site. |
+| `listDhcpReservationTargets` | Lists networks that accept DHCP reservations and their servers. |
+| `listLanMulticasts` | Lists multicast snooping configurations. |
+| `listApOuiRules` | Lists AP OUI-based VLAN rules. |
+| `getSiteToSiteVpn` | Gets one site-to-site VPN; keys redacted. |
+| `getClientToSiteVpnServer` | Gets one client-to-site VPN server; keys redacted. |
+| `getClientToSiteVpnClient` | Gets one client-to-site VPN client; secrets redacted. |
+| `listSiteToSiteVpnSummaries` | Lists site-to-site VPNs. |
+| `listVpnServerSummaries` | Lists client-to-site VPN servers. |
+| `listVpnClientSummaries` | Lists client-to-site VPN clients. |
+| `checkVpnUsage` | Checks which features use a VPN. |
+| `listVpnIpPools` | Lists address pools available to VPN servers. |
+| `listVpnServersForUsers` | Lists VPN servers users can be assigned to. |
+| `listVpnUsersByProtocol` | Lists VPN users of one protocol. |
+| `listVpnServerUserNames` | Lists user names of one VPN server. |
+| `listVpnServerUsers` | Lists users of one VPN server. |
+| `listVpnBriefUserGroups` | Lists VPN user groups. |
+| `listSslVpnBriefUserGroups` | Lists SSL VPN user groups. |
+| `listSslVpnBriefResources` | Lists SSL VPN resources. |
+| `listSslVpnBriefResourceGroups` | Lists SSL VPN resource groups. |
+| `listSslVpnRadiusProfiles` | Lists RADIUS profiles available to the SSL VPN server. |
+| `listSslVpnLockedTunnels` | Lists locked SSL VPN tunnels. |
+| `getAttackDefenseDefaults` | Gets the default flood and scan protection setting. |
+| `listUrlFilterCategories` | Lists content filtering categories. |
+| `getWirelessIdsConfig` | Gets the wireless IDS setting. |
+| `getWirelessIpsConfig` | Gets the wireless IPS setting. |
+| `getThreatMap` | Gets the controller-wide IPS threat map for a period. |
+| `getThreatCategoryCounts` | Gets controller-wide IPS threat counts per category. |
+| `listCountryThreats` | Lists IPS threats against one country (paginated). |
+| `listBlockedCountries` | Lists blocked country codes. |
+| `getSsidConfig` | Gets the complete configuration of one SSID by ID, secrets redacted. |
+| `listDuplicateSsidNames` | Lists SSID names used more than once in the site. |
+| `listSiteSsids` | Lists the SSIDs of a site one page at a time (v2), without going through WLAN groups. |
+| `listWlanGroupsPaged` | Lists WLAN groups one page at a time with a name search, plus the site limits on SSIDs per band. |
+| `getWlanGroup` | Gets one WLAN group by ID. |
+| `listSsidApGroups` | Lists the AP groups an SSID is broadcast on. |
+| `listApGroups` | Lists AP groups with AP count, SSIDs and remaining capacity. |
+| `getApGroup` | Gets one AP group. |
+| `listApGroupAps` | Lists the site APs grouped by AP group. |
+| `getApGroupCount` | Gets the AP group count and whether the limit is exceeded. |
 | `getFirewallSetting` | Gets the site-global firewall settings returned by the official Omada firewall endpoint. |
-| `setFirewallSetting` | Updates site firewall settings with dry-run preview using the official Omada Open API firewall endpoint. |
-| `setAclConfigTypeSetting` | Updates the gateway ACL mode (`through profiles` or `custom`) with dry-run preview. |
+| `setFirewallSetting` | Changes only the listed firewall settings (timeouts, broadcast ping, redirects, SYN cookies), validated against the official schema; previews by default and verifies by readback. |
+| `setAclConfigTypeSetting` | Sets the gateway ACL mode (`through profiles` or `custom`); previews by default, skips no-op writes and verifies by readback. |
 | `getVpnSettings` | Gets VPN settings for a site. |
+| `listRemoteSites` | Lists the remote sites a site-to-site VPN of this site can reach. |
 | `listSiteToSiteVpns` | Lists site-to-site VPN configurations. |
 | `listPortForwardingRules` | [DEPRECATED] Use `getPortForwardingList` instead. Lists NAT port forwarding rules. |
 | `listOsgAcls` | Lists gateway (OSG) ACL rules. |
@@ -407,7 +1026,7 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `updateEapAcl` | Updates an EAP ACL rule with dry-run preview after confirming the ACL exists. |
 | `createSwitchAcl` | Creates a switch (OSW) ACL rule with dry-run preview using the official Omada SwitchACLConfig schema. |
 | `updateSwitchAcl` | Updates a switch (OSW) ACL rule with dry-run preview after confirming the ACL exists. |
-| `deleteAcl` | Deletes an ACL rule with dry-run preview after confirming the ACL exists. |
+| `deleteAcl` | Deletes a gateway, EAP or switch ACL rule with dry-run preview after confirming the ACL exists, then verifies it is gone. |
 | `listStaticRoutes` | [DEPRECATED] Use `getGridStaticRouting` instead. This tool aggregates all pages; getGridStaticRouting returns a single paginated page. |
 | `getStaticRoutingInterfaceList` | Gets available interfaces for static routing.                             |
 | `listPolicyRoutes` | [DEPRECATED] Use `getGridPolicyRouting` instead. This tool aggregates all pages; getGridPolicyRouting is paginated. |
@@ -425,10 +1044,12 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `updateDhcpReservation` | Updates a DHCP reservation after validating the target LAN and optional IP address. |
 | `deleteDhcpReservation` | Deletes a DHCP reservation by MAC address with a dry-run preview option. |
 | `getGridIpMacBinding` | Gets IP-MAC binding entries (paginated). |
+| `exportDhcpReservations` | Exports DHCP reservations as CSV, all of them or filtered by MAC, network or search. |
+| `checkIpMacBindingDhcpReservation` | Checks whether an IP-MAC binding conflicts with a DHCP reservation. Changes nothing. |
 | `getIpMacBindingGeneralSetting` | Gets IP-MAC binding global toggle setting.                               |
 | `getBandwidthControl` | Gets global bandwidth control configuration. |
 | `getGridBandwidthCtrlRule` | Gets bandwidth control rules (paginated). |
-| `setBandwidthControlRule` | Creates or updates a bandwidth control rule with dry-run preview after validating the target rule id plus referenced LAN and WAN identifiers. |
+| `setBandwidthControlRule` | Creates or updates a bandwidth control rule after validating the target rule id plus referenced LAN and WAN identifiers; previews by default and verifies by readback. |
 | `deleteBandwidthControlRule` | Deletes a bandwidth control rule with dry-run preview after confirming the rule exists. |
 | `getSessionLimit` | Gets session limit global setting. |
 | `getGridSessionLimitRule` | Gets per-rule session limit rules (paginated). |
@@ -436,9 +1057,9 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `getLldpSetting` | Gets LLDP global setting. |
 | `getRemoteLoggingSetting` | Gets remote logging (syslog) configuration. |
 | `getAccessControl` | Gets controller access control configuration. |
-| `setAccessControl` | Updates portal access control settings with dry-run preview and schema validation for pre-auth and free-auth policy entries. |
-| `setAppControlRule` | Creates or updates an application control rule with dry-run preview after validating the create/update payload shape, existing rule id, and referenced application ids. |
-| `deleteAppControlRule` | Deletes an application control rule with dry-run preview after confirming the rule exists. |
+| `setAccessControl` | Replaces portal access control settings with schema validation for pre-auth and free-auth policies; previews by default and verifies by readback. An empty list with the feature on clears its policies. |
+| `setAppControlRule` | Creates or updates an application control rule after validating the payload shape, existing rule id and referenced application ids; previews by default and verifies by readback. |
+| `deleteAppControlRule` | Deletes an application control rule after confirming it exists; previews by default and verifies the deletion by readback. |
 | `getDnsCacheSetting` | Gets DNS cache setting. |
 | `getDnsProxy` | Gets DNS proxy configuration. |
 | `getIgmp` | Gets IGMP snooping and proxy setting. |
@@ -456,6 +1077,19 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | `getSshSetting` | Gets SSH settings for a site. |
 | `listTimeRangeProfiles` | Lists time range profiles. |
 | `getRateLimitProfiles` | Gets the list of available rate limit profiles for bandwidth control. |
+| `getRrmSetting` | Gets the automatic WLAN optimization (RRM) setting: mode and optional time range. |
+| `listRrmIncompatibleAps` | Lists APs that cannot take part in automatic WLAN optimization. |
+| `listRfPlanningExcludedAps` | Lists APs excluded from WLAN optimization (RF planning). |
+| `getRfPlanningDeployHistory` | Tells whether WLAN optimization was ever deployed in the site (`firstDeploy`). |
+| `listRfPlanningRecentHistory` | Lists the last 20 WLAN optimization runs with their quality index before and after. |
+| `getRfPlanningHistoryTimeline` | Counts WLAN optimization runs per hour or per day in a window (epoch ms). |
+| `listRfPlanningHistory` | Lists every WLAN optimization run with what it deployed, its result and which config is current. |
+| `listRfPlanningHistoryByTime` | Lists WLAN optimization runs in a window (epoch ms). |
+| `getRfPlanningHistory` | Gets one WLAN optimization run: original and recommended channel, width, power and band per AP radio. |
+| `exportRfPlanningHistory` | Exports WLAN optimization runs as CSV text, one file per run (the controller sends a ZIP). |
+| `getWlanOptimizationStatus` | Gets the automatic WLAN optimization (RRM) dashboard status. |
+| `getWlanOptimizationDashboard` | Gets the RRM dashboard per band: co-channel interference, AP density, APs without data (window of at most 24 hours). |
+| `getWlanOptimizationDashboardHistory` | Gets the RRM dashboard history timeline (window of at most 24 hours). |
 ### Firewall & ACL
 
 | Tool                          | Description                                                                              |
@@ -468,6 +1102,7 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | Tool                          | Description                                                                              |
 | ----------------------------- | ---------------------------------------------------------------------------------------- |
 | `getGatewayQosClassRules` | Get gateway QoS class rules (paginated). |
+| `getIotAgingTime` | Get how long an IoT device stays registered without reporting data. |
 | `getBandwidthCtrlDetail` | Get bandwidth control details for a site. |
 | `getAppControlRules` | Get application control rules (paginated). |
 | `getAppControlCategories` | Get application control category list. |
@@ -491,7 +1126,7 @@ Every write previews by default (`dryRun` omitted or `true`), validates its payl
 | Tool            | Description                                               |
 | --------------- | --------------------------------------------------------- |
 | `getThreatList` | Gets global threat management list with filtering.        |
-| `getTopThreats` | Gets top threats from the global threat management view.  |
+| `getTopThreats` | Gets the top attacking countries and threat classifications across all sites (last 24 hours by default). |
 
 ### Composite Troubleshooting Tools
 
@@ -520,7 +1155,37 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `getTrafficDistribution` | Gets traffic distribution by protocol/app type over a time range. Requires `start` and `end` timestamps (seconds). |
 | `getRetryAndDroppedRate` | Gets wireless retry rate and dropped packet rate over a time range. Requires `start` and `end` timestamps (seconds). |
 | `getIspLoad` | Gets per-WAN ISP link load over a time range. Requires `start` and `end` timestamps (seconds). |
+| `getTopAps` | Top APs over a period by retry and dropped rate (start/end seconds). |
+| `getMostActiveApps` | Applications with the most traffic over a period (needs gateway DPI). |
+| `getAllNetworkActivity` | Total, upload and download traffic over a period in 5-minute buckets. |
+| `getClientAssociationActivities` | Wireless client association times over a period, in buckets. |
+| `getClientAssociationTimeDistribution` | Distribution of wireless association times and failures over a period. |
+| `getClientAppTraffic` | Applications a client used over a period (needs DPI). |
+| `getAppClientTraffic` | Clients that used an application over a period (needs DPI). |
+| `getCategoryClientTraffic` | Clients that used an application category over a period. |
+| `getCategoryAppTraffic` | Applications of a category over a period. |
+| `listClientTraffic` | Client traffic over a period (paginated). |
+| `searchClientTraffic` | Search client traffic by name, network or VLAN (v2 query). |
+| `listAppCategories` | Application categories with traffic over a period (paginated). |
+| `listBlockedApps` | Applications blocked by application control (paginated). |
+| `listAllowedApps` | Applications allowed by application control (paginated). |
+| `getLongestClientUptime` | Clients connected the longest. |
+| `getCurrentClientCount` | Current wired and wireless client counts. |
+| `getClientsBubble` | Wireless client bubble chart data. |
+| `getClientSsidDistribution` | Wireless clients per SSID. |
+| `getClientSignalDistribution` | Wireless clients per signal quality and band. |
+| `getClientRssiDistribution` | Wireless clients per RSSI range and band. |
+| `getClientFrequencyDistribution` | Wireless clients per frequency band. |
+| `getApDensity` | Whether the site has APs and APs with clients. |
+| `getGatewayIspLoad` | Current ISP load of the gateway WAN ports. |
+| `getNetworkOverviewCard` | Gateway, AP and switch counts and connection state. |
+| `listMostActiveEapsByTraffic` | APs with the most traffic over a period (v2). |
+| `listDashboardTabs` | Dashboard tabs with their card IDs. |
+| `listDashboardTabsWithoutOverall` | Dashboard tabs except Overall. |
+| `listReportTabs` | Network report tabs with their card groups. |
+| `getReportTab` | One network report tab. |
 | `getChannels` | Gets channel distribution and utilization across all APs. |
+| `getSite6gApExists` | Shows whether the site has an AP with a 6 GHz radio. |
 | `getInterference` | Gets top RF interference sources detected by APs. |
 | `getGridDashboardTunnelStats` | Gets VPN tunnel statistics. Required: `type` (integer: `0` = Server, `1` = Client). |
 | `getGridDashboardIpsecTunnelStats` | Gets IPsec tunnel statistics.                                 |
@@ -530,10 +1195,30 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 
 | Tool                       | Description                                                        |
 | -------------------------- | ------------------------------------------------------------------ |
-| `listSiteThreatManagement` | Lists site-level threat management events.                         |
+| `listSiteThreatManagement` | Lists site IPS threat events over a period (last 24 hours by default; archived optional). |
 | `getWids` | Gets WIDS (Wireless Intrusion Detection) information for a site. |
 | `getRogueAps` | Gets rogue access points detected in a site. |
 | `getVpnTunnelStats` | Gets VPN tunnel statistics for a site. |
+| `listAnomalyIncidents` | Incidents (detected anomalies) over a period, with counts by status and level (paginated, epoch ms). |
+| `getExperienceIndex` | Gets the last wireless experience index scan of the site. |
+| `getAnomalyIncident` | One incident with its object, timeline and suggestions. |
+| `getUnresolvedIncidentCount` | Number of active incidents. |
+| `getAnomalyStatistics` | Incident counts over a period by status, category and level. |
+| `getAnomalyIncidentDistribution` | Incidents per hour over a period. |
+| `getAnomalyCategoryIncidents` | Incident counts per anomaly code in one category (11-19). |
+| `listInfluencingDevices` | Devices affected by an incident (paginated). |
+| `listInfluencingClients` | Clients affected by an incident (paginated). |
+| `listDeviceIncidents` | Incidents of one device over a period (paginated). |
+| `listStackIncidents` | Incidents of one switch stack over a period (paginated). |
+| `getIncidentRanking` | Ranking of one anomaly code over a period. |
+| `getIncidentObjectRanking` | Devices and clients most affected by one anomaly code. |
+| `listAnomalySettings` | Incident detection settings per anomaly code (paginated). |
+| `getAnomalyNotificationSetting` | Incident email notification setting. |
+| `getWifiHealthTimeline` | Wi-Fi health score over a period (epoch ms). |
+| `getWifiSubHealthTimeline` | Wi-Fi health sub-scores over a period (epoch ms). |
+| `getApHealthDetail` | AP health with CPU, memory, interference and client factors (epoch ms). |
+| `getApHealthTimeline` | AP health score over a period (epoch ms). |
+| `listWifiHealthTopClients` | Devices and clients with the worst Wi-Fi health at a point in time. |
 ### VPN
 
 | Tool                          | Description                                                                              |
@@ -545,6 +1230,18 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `getVpnUserDetail` | Get users for a specific client-to-site VPN server. |
 | `getVpnClientStatus` | Get status of client-to-site VPN clients. Alias for `listClientToSiteVpnClients`. |
 | `getVpnRouteConfig` | [DEPRECATED] Use `getGridPolicyRouting` instead. This tool aggregates all pages; getGridPolicyRouting is paginated. |
+| `listVpnUsers` | List every VPN user account (all protocols, v2 route). Passwords are redacted. |
+| `listSslVpnResources` | List SSL VPN resources and the resource groups that use them. |
+| `listSslVpnResourceGroups` | List SSL VPN resource groups, including the built-in Group_ALL and Group_LAN. |
+| `listSslVpnUserGroups` | List SSL VPN user groups with their resource groups and members. |
+| `listSslVpnUserGroupUsers` | List the SSL VPN users of one user group. Passwords are redacted. |
+| `listSslVpnLocks` | List SSL VPN username and IP locks with remaining lock time. |
+| `getEoGreTunnelConfig` | Get the site EoGRE tunnel settings. |
+| `listVpnServerStatus` | List client-to-site VPN server status for one VPN type. |
+| `listVpnServerClientStatus` | List the clients connected to one client-to-site VPN server. |
+| `listVpnClientStatus` | List client-to-site VPN client tunnel status for one VPN type (L2TP, PPTP, OpenVPN, WireGuard). |
+| `listSiteToSiteVpnStatus` | List site-to-site VPN status for IPsec or WireGuard tunnels. |
+| `listSiteToSiteVpnPeerStatus` | List the peer status of one site-to-site VPN tunnel (tunnel id from listSiteToSiteVpnStatus). |
 ### Profiles
 
 | Tool                          | Description                                                                              |
@@ -565,6 +1262,29 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `getVlanProfile` | Get LAN/VLAN profiles. Alias for `getLanProfileList`. |
 | `getUserRoleProfile` | Get user role profiles from the controller (global, no siteId). |
 | `getPortalProfile` | Get captive portal profiles for a site. |
+| `listApnProfiles` | List APN profiles used by LTE/5G gateways. Passwords are masked. |
+| `listCertProfiles` | List certificate profiles (CA and client certificates) with their file ids, MD5s and expiry. |
+| `listAllCertProfiles` | List every certificate profile of a site in one unpaged call. |
+| `getCertProfile` | Show the parsed certificate of one profile: issuer, subject, serial, validity, key size. |
+| `listWifiCallingProfiles` | List Wi-Fi calling profiles with their carriers and ePDG servers. |
+| `listOuiProfileSummaries` | List every OUI profile as id and name (`wireless-auth`). |
+| `listSwitchOuiRules` | List switch OUI-based VLAN rules. Returns every page. |
+| `listSwitchOuiValidVlans` | List the VLANs OUI-based VLAN rules can use. Returns every page. |
+| `listSwitchOuiRuleSwitches` | List switches for OUI-based VLAN rules with auto-add-VLAN support (paginated). |
+| `listSwitchOuiSupportedSwitches` | List switches, stacks and M-LAG pairs that support OUI-based VLAN rules (paginated). |
+| `listSwitchOuiAutoAddVlanSwitches` | List switches that can add OUI rule VLANs to ports automatically (paginated). |
+| `getSwitchOuiAutoAddVlan` | Show whether the site adds OUI rule VLANs to switch ports automatically. |
+| `getSwitchOuiAutoAddVlanAllSupport` | Show whether every switch supports adding OUI rule VLANs automatically. |
+| `listIotServers` | List IoT transport streams. Tokens and client IDs are masked. |
+| `getSiteMailServer` | Get the site mail server. The authorization code is masked. |
+| `getMldSetting` | Get the site MLD setting and gateway support. |
+| `getSpeedTestSetting` | Get the scheduled gateway speed test setting. |
+| `getPortalLogoutSetting` | Get the captive portal logout domain. |
+| `listPortalsWithLogout` | List captive portals with logout enabled. |
+| `getIotRadioSetting` | Get the AP Bluetooth (IoT) radio setting. The passcode is masked. |
+| `getIntelliRecoverSetting` | Get the automatic intelli-recover setting. |
+| `listIntelliRecoverDevices` | List devices Intelli Recover monitors, or with `eligible` the ones that can be monitored (paginated). |
+| `listIntelliRecoverClients` | List clients Intelli Recover monitors, or with `eligible` the ones that can be monitored (paginated). |
 ### Logs
 
 | Tool                | Description                                                  |
@@ -574,6 +1294,9 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `listSiteAuditLogs` | Lists site audit logs.                                       |
 | `listGlobalEvents` | Lists global event logs across all sites. |
 | `listGlobalAlerts` | Lists global alert logs across all sites. |
+| `listApSsidOverrideAuditLogs` | Audit log of SSID override changes on one AP (paginated). |
+| `listFailedUpgradeDevices` | Devices whose firmware upgrade failed in an upgrade run (paginated). |
+| `getFailedUpgradeFirmware` | Firmware available for the devices whose upgrade failed. |
 ### Controller
 
 | Tool                          | Description                                                                              |
@@ -585,6 +1308,15 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `getExperienceImprovement` | Get the experience improvement program setting (telemetry). |
 | `getGlobalDashboardOverview` | Get global controller dashboard overview without client data. |
 | `getPortalPort` | Get portal port configuration for the controller web interface. |
+| `getClientRecognition` | Show whether client recognition is on. |
+| `getLicenseAutoActive` | Show whether licenses are activated on new devices automatically. |
+| `getAvailableLicenseCount` | Get unused licenses for one device category. Requires `category`. |
+| `getClientDetailInformation` | Show the client recognition, health, history and data trend switches. |
+| `getControllerDstInfo` | Get the controller daylight saving time state. |
+| `getSiteDstInfo` | Get the daylight saving time state of a site. |
+| `getPrivacyPolicyStatus` | Show whether the privacy policy has been accepted. |
+| `getUpgradePort` | Get the HTTPS port devices use to download firmware. |
+| `listGlobalGatewayWanStatus` | List gateway WAN status across all sites (paginated). |
 ### Maintenance
 
 | Tool                          | Description                                                                              |
@@ -595,14 +1327,16 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `getSiteBackupFileList` | List available backup files for a site. |
 | `getSiteBackupResult` | Get the backup result for a site. |
 | `getRogueApExport` | Export Rogue AP scan results for a site in CSV or Excel format. |
-| `backupController` | Trigger a controller configuration backup to the self/cloud server. |
+| `getBackupSchedule` | Get the controller automatic backup schedule (timing, retention, storage target). |
+| `backupController` | [DEPRECATED] Controller backup to the self/cloud server; removed from the Open API in controller 6.3. Prefer `backupControllerToFileServer`. |
 | `backupControllerToFileServer` | Trigger a controller configuration backup to an external file server (FTP/SFTP). |
-| `restoreController` | Restore controller configuration from a backup file on the self/cloud server. |
+| `restoreController` | [DEPRECATED] Controller restore from the self/cloud server; removed from the Open API in controller 6.3. Prefer `restoreControllerFromFileServer`. |
 | `restoreControllerFromFileServer` | Restore controller configuration from a backup file on an external file server. |
 | `backupSites` | Trigger a multi-site configuration backup to the self/cloud server (up to 300 sites). |
 | `backupSitesToFileServer` | Trigger a multi-site configuration backup to an external file server (up to 300 sites). |
 | `restoreSites` | Restore multiple site configurations from backup files on the self/cloud server. |
 | `restoreSitesFromFileServer` | Restore multiple site configurations from backup files on an external file server. |
+| `setBackupSchedule` | Change the controller automatic backup schedule. Preview by default; verified by readback. |
 ### Account Users
 
 | Tool                          | Description                                                                              |
@@ -610,9 +1344,28 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `getAllCloudUsers` | List all cloud users on the controller, excluding the root account. |
 | `getAllLocalUsers` | List all local users on the controller, excluding the root account. |
 | `getAllRoles` | [DEPRECATED] Use `getUserRoleProfile` instead. List all user roles configured on the controller. |
-| `getAllUsersApp` | List all users (cloud and local) in grid view. |
+| `getAllUsersApp` | List all users (cloud and local); the controller allows it only for authorization-code apps. |
 | `getAvailableRoles` | List roles available for user assignment. |
 | `getRoleDetail` | Get detailed information about a specific role. Requires `roleId`. |
+| `createRole` | Create a custom administrator role with per-area privileges. Preview by default. |
+| `updateRole` | Rename a custom role or change its privileges; built-in roles are refused. Preview by default. |
+| `deleteRole` | Delete a custom role; built-in and bound roles are refused. Preview by default. |
+
+With OAuth client credentials (the only mode this server uses), controller 6.3 rejects the user-management routes (`/users`, `/users/local`, `/users/cloud`, `/roles/available`) with error -44118: they require the authorization-code mode. `getAllLocalUsers`, `getAllCloudUsers` and `getAvailableRoles` therefore fail on 6.3, and user create/modify/delete are not implemented.
+
+### Account SSO
+
+| Tool                          | Description                                                                              |
+| ----------------------------- | ---------------------------------------------------------------------------------------- |
+| `listSamlIdps` | List SAML identity providers configured for controller single sign-on. |
+| `listExternalUserGroups` | List SSO external user groups (role and site scope for IdP users). |
+| `listExternalUsers` | List users who have signed in through SSO. |
+| `createSamlIdp` | Add a SAML identity provider. Preview by default. |
+| `updateSamlIdp` | Replace a SAML identity provider (login URL, certificate). Preview by default. |
+| `deleteSamlIdp` | Delete a SAML identity provider. Preview by default. |
+| `createExternalUserGroup` | Create an SSO external user group with a role and site scope. Preview by default. |
+| `updateExternalUserGroup` | Replace an SSO external user group. Preview by default. |
+| `deleteExternalUserGroup` | Delete an SSO external user group. Preview by default. |
 ### Account Cloud
 
 | Tool                          | Description                                                                              |
@@ -621,6 +1374,7 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `getCloudUserInfo` | Get cloud user account information. |
 | `getMfaStatus` | Get global MFA (multi-factor authentication) status. |
 | `getRemoteBindingStatus` | Get remote binding status between controller and cloud. |
+| `setMfaStatus` | Turn controller-wide two-factor authentication on or off. Preview by default; verified by readback. |
 ### Schedules
 
 | Tool                          | Description                                                                              |
@@ -679,7 +1433,7 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `getOswAclList` | List switch ACL rules. | `getOswAclList` |
 | `createOswAcl` | Create a switch ACL with dry-run support. | `createSwitchAcl` |
 | `modifyOswAcl` | Update a switch ACL with dry-run support. | `updateSwitchAcl` |
-| `deleteAcl` | Delete an ACL rule with dry-run support. | `deleteAcl` |
+| `deleteAcl` | Delete a gateway, EAP or switch ACL rule with dry-run support. | `deleteAcl` |
 | `getStaticRoutingList` | List static routing rules.                                | `getGridStaticRouting` (prefer); ~~`listStaticRoutes`~~ [DEPRECATED] |
 | `getRadiusProfileList` | List RADIUS authentication profiles.                      | `listRadiusProfiles` |
 | `getGroupProfileList` | List group profiles (IP, MAC, port groups).               | `listGroupProfiles` |
@@ -910,7 +1664,7 @@ Single-call tools that internally aggregate multiple Omada API calls in parallel
 | `getRemoteLogging` | Get the global syslog/remote logging configuration, including syslo.... | `getRemoteLogging` |
 | `getRetention` | Get the data retention configuration for the controller, including .... | `getRetention` |
 | `getRoamingSetting` | Get the client roaming configuration, including 802.11r/k/v setting.... | `getRoamingSetting` |
-| `getRoutingTable` | Get the live routing table for a site filtered by type. | `getRoutingTable` |
+| `getRoutingTable` | Get the live routing table of the gateway or the routing switches. | `getRoutingTable` |
 | `getServiceTypeSummary` | Get a summary of service type profiles for the site, including pred.... | `getServiceTypeSummary` |
 | `getSiteToSiteVpnInfo` | Get detailed information about a specific site-to-site VPN by ID, i.... | `getSiteToSiteVpnInfo` |
 | `getSsidsBySite` | Get a flat SSID list filtered by device type. | `getSsidsBySite` |

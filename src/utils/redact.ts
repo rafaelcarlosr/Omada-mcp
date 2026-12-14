@@ -24,14 +24,28 @@ const SENSITIVE_KEY_SUBSTRINGS = [
     'securitykey',
     'passphrase',
     'community',
+    'authcode',
+    'passcode',
 ] as const;
 
 /**
  * Check if a key name indicates sensitive data.
  */
+/**
+ * Names that contain a sensitive substring but hold no secret: the firewall synCookies flag, and the
+ * controller's id, file name and MD5 of a stored certificate private key (the key itself is never returned).
+ */
+const NON_SENSITIVE_KEYS = new Set(['syncookies', 'privatekeyfileid', 'privatekeyfilename', 'privatekeyfilemd5']);
+
 export function isSensitiveKey(key: string): boolean {
     const normalized = key.toLowerCase();
-    return /^(key|psk|pin)$/.test(normalized) || SENSITIVE_KEY_SUBSTRINGS.some((substring) => normalized.includes(substring));
+    if (NON_SENSITIVE_KEYS.has(normalized)) return false;
+    // Keys ending in "pwd" (radiusPwd, accountingServerPwd) are passwords; flags such as hidePwd are not.
+    return (
+        /^(key|psk|pin)$/.test(normalized) ||
+        /(?<!hide)pwd$/.test(normalized) ||
+        SENSITIVE_KEY_SUBSTRINGS.some((substring) => normalized.includes(substring))
+    );
 }
 
 /**

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { OmadaClient } from '../omadaClient/index.js';
 import { siteInputSchema, wrapMutationToolHandler } from '../server/common.js';
 import { findGridRecordById } from './firewallTrafficShared.js';
+import { applyAndVerify, type RecordLike } from './resourceMutationShared.js';
 
 const inputSchema = siteInputSchema.extend({
     ruleId: z.string().trim().min(1, 'ruleId is required.'),
@@ -49,7 +50,15 @@ export function registerDeleteAppControlRuleTool(server: McpServer, client: Omad
                     };
                 }
 
-                return await client.deleteAppControlRule(ruleId, siteId, customHeaders);
+                const result = await applyAndVerify({
+                    label: 'application control rule',
+                    action: 'deletion',
+                    write: () => client.deleteAppControlRule(ruleId, siteId, customHeaders),
+                    read: async () =>
+                        findGridRecordById(await client.getAppControlRules(1, 1000, siteId, customHeaders), ruleId) as RecordLike | undefined,
+                    requested: undefined,
+                });
+                return { id: ruleId, ...result };
             }
         )
     );

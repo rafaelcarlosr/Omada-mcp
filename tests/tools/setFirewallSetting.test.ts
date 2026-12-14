@@ -6,75 +6,66 @@ import { z } from 'zod';
 import type { OmadaClient } from '../../src/omadaClient/index.js';
 import { registerSetFirewallSettingTool } from '../../src/tools/setFirewallSetting.js';
 
+const current = {
+    icmp: 30,
+    other: 600,
+    tcpClose: 10,
+    tcpCloseWait: 60,
+    tcpEstablished: 7440,
+    tcpFinWait: 120,
+    tcpLastAck: 30,
+    tcpSynReceive: 60,
+    tcpSynSent: 120,
+    tcpTimeWait: 120,
+    udpOther: 60,
+    udpStream: 180,
+    broadcastPing: false,
+    receiveRedirects: false,
+    sendRedirects: true,
+    synCookies: true,
+};
+
 describe('tools/setFirewallSetting', () => {
-    let mockServer: McpServer;
-    let mockClient: OmadaClient;
-    let toolHandler: (args: unknown, extra: { sessionId?: string }) => Promise<CallToolResult>;
+    let handler: (args: unknown) => Promise<CallToolResult>;
+    let state: Record<string, unknown>;
+    let client: Record<string, ReturnType<typeof vi.fn>>;
 
     beforeEach(() => {
-        mockServer = {
-            registerTool: vi.fn((name, schema, handler) => {
-                toolHandler = (args, extra) => handler(z.object(schema.inputSchema).parse(args), extra);
+        state = { ...current, unrelated: 'kept-out' };
+        client = {
+            getFirewallSetting: vi.fn(async () => ({ ...state })),
+            setFirewallSetting: vi.fn((body: Record<string, unknown>) => {
+                state = { ...state, ...body };
+                return Promise.resolve(undefined);
+            }),
+        };
+        const server = {
+            registerTool: vi.fn((_name, definition, fn) => {
+                handler = async (args) => await fn(z.object(definition.inputSchema).parse(args), {});
             }),
         } as unknown as McpServer;
-
-        mockClient = {
-            getFirewallSetting: vi.fn().mockResolvedValue({ spi: true }),
-            setFirewallSetting: vi.fn().mockResolvedValue({ accepted: true }),
-        } as unknown as OmadaClient;
+        registerSetFirewallSettingTool(server, client as unknown as OmadaClient);
     });
 
-    it('returns a dry-run preview with the current firewall settings', async () => {
-        registerSetFirewallSettingTool(mockServer, mockClient);
-
-        const result = await toolHandler(
-            {
-                payload: { spi: false },
-                dryRun: true,
-                siteId: 'site-1',
-            },
-            { sessionId: 's1' }
-        );
-
-        expect(mockClient.setFirewallSetting).not.toHaveBeenCalled();
-        expect(result).toEqual({
-            content: [{ type: 'text', text: expect.any(String) }],
-            structuredContent: {
-                action: 'set-firewall-setting',
-                target: 'site-1',
-                siteId: 'site-1',
-                mode: 'dry-run',
-                status: 'planned',
-                summary: 'Planned firewall settings update.',
-                result: {
-                    accepted: true,
-                    dryRun: true,
-                    before: { spi: true },
-                    plannedConfig: { spi: false },
-                },
-            },
+    it('previews the merged settings without writing, showing synCookies unmasked', async () => {
+        const result = await handler({ payload: { icmp: 45 } });
+        expect(client.setFirewallSetting).not.toHaveBeenCalled();
+        expect(result.structuredContent).toMatchObject({
+            status: 'planned',
+            result: { dryRun: true, before: { synCookies: true }, planned: { ...current, icmp: 45 } },
         });
-        expect(JSON.parse(result.content[0].text as string)).toEqual(result.structuredContent);
     });
 
-    it('applies firewall settings through the client', async () => {
-        registerSetFirewallSettingTool(mockServer, mockClient);
-
-        await toolHandler({ dryRun: false, payload: { spi: false }, siteId: 'site-1' }, { sessionId: 's1' });
-
-        expect(mockClient.setFirewallSetting).toHaveBeenCalledWith({ spi: false }, 'site-1', undefined);
+    it('sends the complete documented object once and verifies by readback', async () => {
+        const result = await handler({ payload: { icmp: 45, broadcastPing: true }, siteId: 'site-1', dryRun: false });
+        expect(client.setFirewallSetting).toHaveBeenCalledWith({ ...current, icmp: 45, broadcastPing: true }, 'site-1', undefined);
+        expect(result.structuredContent).toMatchObject({ status: 'verified' });
     });
-    it('defaults omitted dryRun to preview through the registered schema', async () => {
-        registerSetFirewallSettingTool(mockServer, mockClient);
-        const result = (await toolHandler({ payload: { spi: false }, siteId: 'site-1' }, { sessionId: 'preview' })) as {
-            content: { text: string }[];
-            structuredContent: Record<string, unknown>;
-        };
-        const summary = JSON.parse(result.content[0].text);
-        expect(summary).toMatchObject({ mode: 'dry-run', status: 'planned' });
-        expect(result.structuredContent).toEqual(expect.objectContaining(summary));
-        for (const [name, operation] of Object.entries(mockClient)) {
-            if (!/^(get|list|resolve)/.test(name)) expect(operation).not.toHaveBeenCalled();
-        }
+
+    it('validates fields against the official schema', async () => {
+        await expect(handler({ payload: {} })).rejects.toThrow('At least one firewall setting is required.');
+        await expect(handler({ payload: { icmp: 0 } })).rejects.toThrow();
+        await expect(handler({ payload: { unknown: 1 } })).rejects.toThrow();
+        expect(client.getFirewallSetting).not.toHaveBeenCalled();
     });
 });

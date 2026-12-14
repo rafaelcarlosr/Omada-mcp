@@ -125,38 +125,39 @@ describe('tools/setBandwidthControlRule', () => {
         expect(mockClient.updateBandwidthCtrlRule).toHaveBeenCalledWith('bw-1', payload, 'site-1', undefined);
     });
 
-    it('hydrates the created rule from the grid when the create response does not include an id', async () => {
+    it('finds the created rule in the grid and verifies it by readback', async () => {
         vi.mocked(mockClient.createBandwidthCtrlRule).mockResolvedValueOnce({});
         vi.mocked(mockClient.getGridBandwidthCtrlRule)
             .mockResolvedValueOnce({ data: [{ id: 'bw-1', name: 'Old rule' }] })
             .mockResolvedValueOnce({
                 data: [
                     { id: 'bw-1', name: 'Old rule' },
-                    { id: 'bw-2', name: payload.name },
+                    { id: 'bw-2', ...payload },
                 ],
             });
 
         registerSetBandwidthControlRuleTool(mockServer, mockClient);
-
         const result = await toolHandler({ dryRun: false, payload, siteId: 'site-1' }, { sessionId: 's1' });
 
-        expect(result).toEqual({
-            content: [{ type: 'text', text: expect.any(String) }],
-            structuredContent: {
-                action: 'create-bandwidth-control-rule',
-                target: 'site-1',
-                siteId: 'site-1',
-                mode: 'apply',
-                status: 'submitted',
-                summary: 'Bandwidth control rule mutation requested.',
-                result: {
-                    id: 'bw-2',
-                    createdRule: { id: 'bw-2', name: payload.name },
-                },
-            },
+        expect(mockClient.createBandwidthCtrlRule).toHaveBeenCalledTimes(1);
+        expect(result.structuredContent).toMatchObject({
+            action: 'create-bandwidth-control-rule',
+            status: 'verified',
+            result: { id: 'bw-2', writeAcknowledged: true, verification: { status: 'verified' } },
         });
-        expect(JSON.parse(result.content[0].text as string)).toEqual(result.structuredContent);
     });
+
+    it('verifies an update by reading the rule back', async () => {
+        vi.mocked(mockClient.getGridBandwidthCtrlRule)
+            .mockResolvedValueOnce({ data: [{ id: 'bw-1', name: 'Old rule' }] })
+            .mockResolvedValue({ data: [{ id: 'bw-1', ...payload }] });
+
+        registerSetBandwidthControlRuleTool(mockServer, mockClient);
+        const result = await toolHandler({ dryRun: false, ruleId: 'bw-1', payload }, { sessionId: 's1' });
+
+        expect(result.structuredContent).toMatchObject({ status: 'verified', result: { id: 'bw-1' } });
+    });
+
     it('defaults omitted dryRun to preview through the registered schema', async () => {
         registerSetBandwidthControlRuleTool(mockServer, mockClient);
         const result = (await toolHandler({ payload }, { sessionId: 'preview' })) as {

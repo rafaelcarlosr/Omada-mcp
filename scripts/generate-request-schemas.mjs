@@ -22,38 +22,318 @@ import { join, resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 const outFile = join(root, 'src', 'omadaClient', 'requestSchemas.ts');
 
-/** Request-body component schemas used by write tools, grouped by tag spec. */
-const TARGETS = {
-    '03-device.json': ['ApUpdateWlanGroupOpenApiVO', 'LocateDeviceRequest', 'AdoptDeviceRequest', 'OswPoeRecoverOpenApiVO'],
-    '04-site-setting.json': [
-        'LanNetworkOpenApiV2VO',
-        'LanProfileConfigOpenApiVO',
-        'CreateWlanGroupOpenApiVO',
-        'UpdateWlanGroupOpenApiVO',
-        'CreateSsidOpenApiVO',
-        'CreateGroupOpenApiVO',
-        'CreateMdnsRuleOpenApiVO',
-        'LanDnsOpenApiVO',
-        'CreateDdnsOpenApiVO',
-        'UpnpSettingOpenApiVO',
-        'ALGSetting',
-        'SnmpSettingOpenApiVO',
-        'PortForwardingConfig',
-        'OtoNatOpenApiVO',
-        'StaticRoutingConfig',
-        'PolicyRoutingConfig',
-        'UrlFilteringOpenApiVO',
-        'AttackDefenseSetting',
-        'IpsInfo',
-        'MacFiltering',
-        'SiteToSiteVpn',
-        'ClientToSiteVpnServer',
-        'ClientToSiteVpnClient',
-        'WireguardOpenApiVO',
-    ],
-    '05-client.json': ['Client Name Setting', 'Client Lock To AP Setting'],
-    '06-hotspot.json': ['CreateVoucherGroupOpenApiVO'],
-};
+/**
+ * Request-body component schemas used by write tools, grouped by tag spec.
+ *
+ * `suffix` is part of every exported identifier and is kept stable across spec
+ * refreshes so consumers do not change when TP-Link renumbers its tag groups:
+ * '' = site settings, '01' = account, '03' = device, '05' = client,
+ * '06' = hotspot, '08' = maintenance (the tag
+ * numbers of the original 18-group spec). Schemas that share a suffix must be
+ * identical wherever they are reached; the generator fails otherwise.
+ */
+const TARGETS = [
+    {
+        file: '01-account.json',
+        suffix: '01',
+        names: ['ModifyControllerRoleVO', 'MFAConfigOpenApiVO', 'IdpMetadataOpenApiVO', 'ExternalUserGroupOpenApiVO'],
+    },
+    {
+        file: '02-organization.json',
+        suffix: '02',
+        names: [
+            'SiteStatisticList',
+            'CreateSiteEntity',
+            'UpdateSiteEntity',
+            'CreateSiteTagOpenApiVO',
+            'Site Tag',
+            'Scenario',
+            'DeviceAccountSettingOpenApiVO',
+            'CreateSiteTemplateEntity',
+            'CreateSiteByTemplate',
+            'UpdateSiteByTemplate',
+            'CopySiteTemplateOpenApiVO',
+            'BindSiteOpenApiVO',
+            'BatchSyncSitesOpenApiVO',
+        ],
+    },
+    {
+        file: '03-device.json',
+        suffix: '03',
+        names: [
+            'OswStaticRoutingConfigOpenApiVO',
+            'OswVrfConfigOpenApiVO',
+            'StpInstanceDetailVO',
+            'ApUpdateWlanGroupOpenApiVO',
+            'LocateDeviceRequest',
+            'AdoptDeviceRequest',
+            'OswPoeRecoverOpenApiVO',
+            'CreatePortTagOpenApiVO',
+            'PortTagOpenApiVO',
+            'OswCableTestTestingPortOpenApiVO',
+            'ClearCountersVO',
+            'SwitchGeneralConfig',
+            'RFScanCommand',
+            'ApSsidOverrideOpenApiV2VO',
+            'UpdateApVlanOpenApiVO',
+            'BatchUpdateApVlanOpenApiVO',
+            'ApUplinkConfigOpenApiVO',
+            'ApManagementSsidConfig',
+            'UpdateApTrunkSettingOpenApiVO',
+            'BatchUpdateApLagOpenApiVO',
+            'UpdateApAntSwitchConfig',
+            'SpeedTestCommand',
+            'ApMoveSiteOpenApiVO',
+            'BatchUpdateMultiApPortsOpenApiVO',
+            'ChangeP2pRole',
+        ],
+    },
+    {
+        file: '04.1-site-network-setting-authentication.json',
+        suffix: '',
+        names: ['PortalCandidatesOpenApiVO', 'UpdateMacAuthOpenApiVO', 'Dot1xEapOpenApiVO', 'PortalSetting'],
+    },
+    {
+        file: '04.2-site-network-setting-general.json',
+        suffix: '',
+        names: [
+            'CreateMdnsRuleOpenApiVO',
+            'SSHSetting',
+            'SiteRemoteLoggingSetting',
+            'SiteLldpSetting',
+            'SnmpSettingOpenApiVO',
+            'PortScheduleOpenApiVO',
+            'PoeScheduleOpenApiVO',
+            'SiteLedSetting',
+            'SiteRememberDeviceSetting',
+            'PortalLogoutConfigOpenApiVO',
+            'SiteMulticastRateLimitSetting',
+            'SiteJumboOpenApiVO',
+            'SiteLagHashAlgOpenApiVO',
+            'SiteRoamingSetting',
+            'SiteMeshSetting',
+            'SiteBandSteeringSetting',
+            'SiteBeaconControlSetting',
+        ],
+    },
+    {
+        file: '04.3-site-network-setting-network.json',
+        suffix: '',
+        names: [
+            'LanNetworkOpenApiV2VO',
+            'LanProfileConfigOpenApiVO',
+            'LanProfileSettingOpenApiVO',
+            'Create VLANs',
+            'BatchIsolateInterfaceOpenApiVO',
+            'LanNetworkOpenApiV3VO',
+            'SelectMacsWithVlanVO',
+            'VlanNetworkVlansVO',
+            'CreateWlanGroupOpenApiVO',
+            'UpdateWlanGroupOpenApiVO',
+            'CreateSsidOpenApiVO',
+            'LanDnsOpenApiVO',
+            'MailServerOpenApiVO',
+            'ModifySpeedTestV2SettingOpenApiVO',
+            'UpdateSsidBandSteerOpenApiVO',
+            'UpdateSsidBasicConfigOpenApiVO',
+            'UpdateSsidDhcpOptionOpenApiVO',
+            'UpdateSsidEnableStatusOpenApiVO',
+            'UpdateSsidHotspotV2SettingOpenApiVO',
+            'UpdateSsidLoadBalanceOpenApiVO',
+            'UpdateSsidMacFilterOpenApiVO',
+            'UpdateSsidMultiCastOpenApiVO',
+            'UpdateSsidRateControlOpenApiVO',
+            'UpdateSsidRateLimitOpenApiVO',
+            'UpdateWifiCallingOpenApiVO',
+            'UpdateSsidWlanScheduleOpenApiVO',
+            'CreateApGroupOpenApiVO',
+            'UpdateApGroupOpenApiVO',
+            'UpdateSsidBindApGroupOpenApiVO',
+            'LanMulticastVO',
+            'RFPlanningScheduleConfigOpenApiVO',
+            'RF Planning Deploy Config',
+            'Optimization Strategy',
+            'Applied Config',
+        ],
+    },
+    {
+        file: '04.4-site-network-setting-profiles.json',
+        suffix: '',
+        names: [
+            'CreateGroupOpenApiVO',
+            'CreateTimeRangeProfileOpenApiVO',
+            'UpdateTimeRangeProfileOpenApiVO',
+            'CreateRateLimitProfileOpenApiVO',
+            'UpdateRateLimitProfileOpenApiVO',
+            'GatewayQosServiceOpenApiVO',
+            'BonjourServiceOpenApiVO',
+            'ApnProfileConfig',
+            'CreateWifiCallingProfileOpenApiVO',
+            'CopyWifiCallingProfileOpenApiVO',
+            'OuiProfileOpenApiVO',
+            'CreateRadiusProfileOpenApiVO',
+            'CreateLdapProfileOpenApiVO',
+            'CreateRadiusUserOpenApiVO',
+            'PpskProfile V2',
+            'PpskProfile',
+            'AddPSKsOpenApiVO',
+            'DeletePSKsOpenApiVO',
+            'CertProfileRequestOpenApiVO',
+            'CertProfileFileIdVO',
+        ],
+    },
+    {
+        file: '04.6-site-network-setting-security.json',
+        suffix: '',
+        names: [
+            'UrlFilteringOpenApiVO',
+            'AttackDefenseSetting',
+            'IpsInfo',
+            'ClientTrafficOpenApiQueryDataVO',
+            'UpdateWidsConfigOpenApiVO',
+            'UpdateWipsConfigOpenApiVO',
+            'New IPS allow list entry',
+            'Modify IPS allow list entry',
+            'IpsSignatureConfig',
+            'UrlFilterGlobalOpenApiVO',
+            'GatewayCustomACLAddEntity',
+            'Gateway Custom ACL modify entity',
+            'FirewallSetting',
+            'ArpDetectStatusVO',
+            'DhcpSnoopStatusVO',
+            'DeviceVO',
+        ],
+    },
+    {
+        file: '04.7-site-network-setting-transmission.json',
+        suffix: '',
+        names: [
+            'ALGSetting',
+            'PortForwardingConfig',
+            'OtoNatOpenApiVO',
+            'StaticRoutingConfig',
+            'PolicyRoutingConfig',
+            'OuiBasedVlanApOpenApiVO',
+            'SessionLimitRuleOpenApiVO',
+            'Session limit entity',
+            'BandwidthControl',
+            'OswQosRuleVO',
+            'ClassRuleOpenApiVO',
+            'TagOutConfigOpenApiVO',
+            'OswQosRuleStatusVO',
+            'QueueSchedulerMappingVO',
+            'DscpMappingVO',
+            'OswQosModeVO',
+            'DragSortIndexVO',
+        ],
+    },
+    {
+        file: '04.8-site-network-setting-vpn.json',
+        suffix: '',
+        names: [
+            'SslVpnLockCreateAndModifyOpenApiVO',
+            'SiteToSiteVpn',
+            'ClientToSiteVpnServer',
+            'ClientToSiteVpnClient',
+            'WireguardOpenApiVO',
+            'SslVpnResourceConfigOpenApiVO',
+            'SslVpnResourceModifyOpenApiVO',
+            'SslVpnResourceGroupConfigOpenApiVO',
+            'SslVpnResourceGroupModifyOpenApiVO',
+            'SslVpnUserGroupConfigOpenApiVO',
+            'SslVpnUserGroupModifyOpenApiVO',
+            'SslVpnLockConfigOpenApiVO',
+            'SslVpnLockModifyOpenApiVO',
+            'VpnUserConfigVO',
+            'UpdateEoGreTunnelSettingOpenApiVO',
+        ],
+    },
+    {
+        file: '05-site-device-config.json',
+        suffix: '',
+        names: [
+            'CreateDdnsOpenApiVO',
+            'DnsCacheOpenApiVO',
+            'DnsProxySettingOpenApiVO',
+            'IPMacBindingGeneralSetting',
+            'MacFilteringGeneralSetting',
+            'UpnpSettingOpenApiVO',
+            'MacFiltering',
+            'IPMacBinding',
+            'ConfigIotServerOpenApiVO',
+            'MldOpenApiVO',
+            'IotRadioSettingOpenApiVO',
+            'RrmSettingOpenApiVO',
+        ],
+    },
+    {
+        file: '06-client.json',
+        suffix: '05',
+        names: ['Client Name Setting', 'Client Lock To AP Setting', 'Client Stat Query', 'ClientIncidentCountRequestOpenApiVO'],
+    },
+    {
+        file: '07-hotspot.json',
+        suffix: '06',
+        names: [
+            'CreateVoucherGroupOpenApiVO',
+            'CreateLocalUserOpenApiVO',
+            'ModifyLocalUserOpenApiVO',
+            'Hotspot Operator',
+            'SelectVoucherGroupOpenApiVO',
+            'SelectIdsOpenApiVO',
+            'EditVoucherGroupPatternOpenApiVO',
+            'HotspotSiteSettingOpenApiVO',
+            'CreateFormAuthOpenApiVO',
+            'Form Auth Result Selector',
+            'ExtendOpenApiVO',
+            'Delete Filter Info',
+            'SelectLocalUsersOpenApiVO',
+        ],
+    },
+    { file: '13-monitor.json', suffix: '', names: ['CreateTabOpenApiVO', 'UpdateTabOpenApiVO', 'BatchEditTabs', 'ReportTab'] },
+    { file: '14-maintenance.json', suffix: '08', names: ['AutoBackupOpenApiVO', 'ModifyHistoryRetentionOpenApiVO'] },
+    {
+        file: '21-global-setting.json',
+        suffix: '21',
+        names: [
+            'Client Active Timeout',
+            'History Retention',
+            'DeviceAccessManagementVO',
+            'UI Interface',
+            'Experience Improvement Program',
+            'General Setting',
+            'Radius Proxy Server Setting RequestBody',
+            'Built In RADIUS Server Config RequestBody',
+            'Remote Log',
+            'Log Level',
+            'ClientRecognitionEnableOpenApiVO',
+            'ClientDetailInformationSettingVO',
+            'OpenApiWebhookSettingAddVO',
+            'OpenApiWebhookSettingEditVO',
+            'OpenApiWebhookSettingTestVO',
+            'SendMailServerOpenApiVO',
+            'Channel Upgrade',
+        ],
+    },
+    { file: '16-log.json', suffix: '', names: ['AuditLogNotificationSettingEditOpenApiVO'] },
+    {
+        file: '22-global-security.json',
+        suffix: '22',
+        names: ['QueryThreatMapOpenApiVO', 'QueryCountryThreatListOpenApiVO', 'OpsBlockedCountryOpenApiVO'],
+    },
+    {
+        file: '17-incident-detect.json',
+        suffix: '',
+        names: [
+            'AnomalyEventSettingEditOpenApiVO',
+            'SetNotificationOpenApiVO',
+            'AnomalyListSettingVO',
+            'DeleteAnomalyListSettingVO',
+            'IncidentRankingQueryVO',
+        ],
+    },
+    { file: '18-intelli-recover.json', suffix: '', names: ['IntelliRecoverSetting'] },
+];
 
 const MAX_DESCRIPTION = 240;
 
@@ -62,18 +342,21 @@ const MAX_DESCRIPTION = 240;
  * They are applied as min/max when no machine-readable bound exists. Ranges that
  * depend on another field's unit are skipped.
  */
-const PROSE_RANGE = /(?:within|in) the range of\s*\(?\s*(-?\d+)\s*(?:-|–|~|to)\s*(-?\d+)/i;
-const CONDITIONAL_RANGES = new Set(['rekeyPskInterval', 'rekeyEntInterval']);
+const PROSE_RANGE = /(?:within|in) the range of\s*\(?\s*(-?\d{1,3}(?:,\d{3})+|-?\d+)\s*(?:-|–|~|to)\s*(-?\d{1,3}(?:,\d{3})+|-?\d+)/i;
+const CONDITIONAL_RANGES = new Set(['rekeyPskInterval', 'rekeyEntInterval', 'customTimeout']);
 const omittedPatterns = [];
 
-function identifier(file, name) {
+function identifier(suffix, name) {
     const words = name
         .replace(/[^A-Za-z0-9]+/g, ' ')
         .trim()
         .split(/\s+/);
     const camel = words.map((word, index) => (index === 0 ? word[0].toLowerCase() + word.slice(1) : word[0].toUpperCase() + word.slice(1))).join('');
-    return `${camel}${file.startsWith('04') ? '' : file.slice(0, 2)}Schema`.replace(/^(\d)/, '_$1');
+    return `${camel}${suffix}Schema`.replace(/^(\d)/, '_$1');
 }
+
+/** identifier -> { body, file } across every target file, so shared nested components are emitted once. */
+const registry = new Map();
 
 function describe(text) {
     if (!text) return '';
@@ -86,8 +369,32 @@ function describe(text) {
     return `.describe(${JSON.stringify(short)})`;
 }
 
+/**
+ * Java octal escapes (backslash-0 followed by up to three octal digits) mean one character, but JavaScript reads
+ * backslash-0177 as backslash-017 plus a literal "7", which would forbid that digit. They are rewritten as hex escapes.
+ */
+function javaOctalToJs(pattern) {
+    let out = '';
+    for (let index = 0; index < pattern.length; index++) {
+        const char = pattern[index];
+        if (char !== '\\') {
+            out += char;
+            continue;
+        }
+        const octal = /^0([0-3][0-7]{2}|[0-7]{1,2})/.exec(pattern.slice(index + 1));
+        if (octal) {
+            out += `\\x${Number.parseInt(octal[1], 8).toString(16).padStart(2, '0')}`;
+            index += octal[0].length;
+        } else {
+            out += pattern.slice(index, index + 2);
+            index++;
+        }
+    }
+    return out;
+}
+
 function patternFor(pattern, where) {
-    const anchored = `^(?:${pattern})$`;
+    const anchored = `^(?:${javaOctalToJs(pattern)})$`;
     try {
         new RegExp(anchored);
         return `.regex(new RegExp(${JSON.stringify(anchored)}))`;
@@ -97,7 +404,7 @@ function patternFor(pattern, where) {
     }
 }
 
-function createGenerator(file, spec) {
+function createGenerator(file, suffix, spec) {
     const components = spec.components?.schemas ?? {};
     const emitted = new Map(); // component name -> identifier
     const order = [];
@@ -112,11 +419,18 @@ function createGenerator(file, spec) {
         if (!components[name]) throw new Error(`${file}: missing component ${name}`);
         if (visiting.has(name)) throw new Error(`${file}: recursive component ${name} is not supported`);
         visiting.add(name);
-        const id = identifier(file, name);
+        const id = identifier(suffix, name);
         const body = expression(components[name], name);
         visiting.delete(name);
         emitted.set(name, id);
-        order.push(`export const ${id} = ${body};`);
+        const previous = registry.get(id);
+        if (previous && previous.body !== body) {
+            throw new Error(`${file}: component ${name} differs from the copy in ${previous.file}; give one of the targets its own suffix`);
+        }
+        if (!previous) {
+            registry.set(id, { body, file });
+            order.push(`export const ${id} = ${body};`);
+        }
         return id;
     }
 
@@ -126,7 +440,7 @@ function createGenerator(file, spec) {
         if (CONDITIONAL_RANGES.has(key)) return value;
         const match = PROSE_RANGE.exec(value.description ?? '');
         if (!match) return value;
-        const bounded = { ...target, minimum: Number(match[1]), maximum: Number(match[2]) };
+        const bounded = { ...target, minimum: Number(match[1].replaceAll(',', '')), maximum: Number(match[2].replaceAll(',', '')) };
         return value.type === 'array' ? { ...value, items: bounded } : bounded;
     }
 
@@ -200,11 +514,11 @@ function createGenerator(file, spec) {
 }
 
 const sections = [];
-for (const [file, names] of Object.entries(TARGETS)) {
+for (const { file, suffix, names } of TARGETS) {
     const spec = JSON.parse(readFileSync(join(root, 'docs', 'openapi', file), 'utf8'));
-    const generator = createGenerator(file, spec);
+    const generator = createGenerator(file, suffix, spec);
     for (const name of names) generator.component(name);
-    sections.push(`// ---- docs/openapi/${file} ----\n${generator.order.join('\n\n')}`);
+    if (generator.order.length) sections.push(`// ---- docs/openapi/${file} ----\n${generator.order.join('\n\n')}`);
 }
 
 const header = [

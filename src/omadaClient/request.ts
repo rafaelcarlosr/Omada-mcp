@@ -5,6 +5,7 @@ import { logger } from '../utils/logger.js';
 import { isSensitiveKey, maskValue } from '../utils/redact.js';
 
 import type { AuthManager } from './auth.js';
+import { assertSiteTemplateRequest } from './templateScope.js';
 
 const DEFAULT_PAGE_SIZE = 200;
 const RETRYABLE_STATUS_CODES = new Set([429, 502, 503, 504]);
@@ -91,6 +92,27 @@ export class RequestHandler {
     }
 
     /**
+     * POST one file as a multipart/form-data part. The client's JSON default content type would
+     * make axios serialise the form as JSON, so the multipart type is set explicitly; axios adds
+     * the boundary.
+     */
+    public async postFile<T>(
+        path: string,
+        field: string,
+        file: { fileName: string; content: Buffer },
+        params?: Record<string, unknown>,
+        customHeaders?: CustomHeaders
+    ): Promise<T> {
+        const form = new FormData();
+        form.append(field, new Blob([new Uint8Array(file.content)]), file.fileName);
+        return await this.request<T>(
+            { method: 'POST', url: path, params, data: form, headers: { 'Content-Type': 'multipart/form-data' } },
+            true,
+            customHeaders
+        );
+    }
+
+    /**
      * Make a DELETE request to the Omada API.
      */
     public async delete<T>(path: string, customHeaders?: CustomHeaders): Promise<T> {
@@ -105,6 +127,7 @@ export class RequestHandler {
         let readRetries = 0;
         const method = (config.method ?? 'GET').toUpperCase();
         const safeRead = method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
+        assertSiteTemplateRequest(method, String(config.url ?? ''), config.data, config.params);
 
         for (;;) {
             const accessToken = await this.auth.getAccessToken();
@@ -232,9 +255,19 @@ export class RequestHandler {
     }
 
     /**
-     * Fetch all pages of a paginated API endpoint.
+     * Fetch all pages of a paginated API endpoint. A few 6.3 routes name their page parameters
+     * currentPage/currentPageSize and refuse page/pageSize (HTTP 400); pass those names as pageParams.
      */
-    public async fetchPaginated<T>(path: string, params: Record<string, unknown> = {}, customHeaders?: CustomHeaders): Promise<T[]> {
+    public async fetchPaginated<T>(
+        path: string,
+        params: Record<string, unknown> = {},
+        customHeaders?: CustomHeaders,
+        pageSize: number = DEFAULT_PAGE_SIZE,
+        pageParams: readonly [page: string, pageSize: string] = ['page', 'pageSize']
+    ): Promise<T[]> {
+        if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > DEFAULT_PAGE_SIZE) {
+            throw new Error(`Pagination page size must be an integer from 1 to ${DEFAULT_PAGE_SIZE}`);
+        }
         const records: T[] = [];
         let totalRows: number | undefined;
         const seenPages = new Set<string>();
@@ -245,8 +278,8 @@ export class RequestHandler {
                 path,
                 {
                     ...params,
-                    page,
-                    pageSize: DEFAULT_PAGE_SIZE,
+                    [pageParams[0]]: page,
+                    [pageParams[1]]: pageSize,
                 },
                 customHeaders
             );
@@ -282,7 +315,7 @@ export class RequestHandler {
                 throw new Error(`Missing or malformed pagination data on page ${page}`);
             }
             const pageData = result.data;
-            if (pageData.length > DEFAULT_PAGE_SIZE || records.length + pageData.length > this.options.maxRecords) {
+            if (pageData.length > pageSize || records.length + pageData.length > this.options.maxRecords) {
                 throw new Error(`Pagination record limit exceeded (${this.options.maxRecords}) or oversized page ${page}`);
             }
             if (pageData.length === 0) {

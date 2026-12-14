@@ -14,6 +14,7 @@ describe('omadaClient/device', () => {
         mockRequest = {
             fetchPaginated: vi.fn(),
             get: vi.fn(),
+            post: vi.fn(),
             patch: vi.fn(),
             put: vi.fn(),
             ensureSuccess: vi.fn((response) => response.result),
@@ -139,6 +140,23 @@ describe('omadaClient/device', () => {
 
             expect(mockSite.resolveSiteId).toHaveBeenCalledWith(undefined);
             expect(mockRequest.get).toHaveBeenCalledWith('/api/sites/default-site/stacks/stack-1', undefined, undefined);
+        });
+    });
+
+    describe('getSwitchPortLayouts', () => {
+        it('reads the controller-wide port layout', async () => {
+            (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: 0, result: { oswPortLayoutMap: {} } });
+            await expect(deviceOps.getSwitchPortLayouts()).resolves.toEqual({ oswPortLayoutMap: {} });
+            expect(mockRequest.get).toHaveBeenCalledWith('/api/port/layout', undefined, undefined);
+        });
+    });
+
+    describe('getGlobalDeviceIncidentCounts', () => {
+        it('posts the controller-wide incident count route', async () => {
+            (mockRequest.post as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: 0, result: { incidents: [] } });
+            await expect(deviceOps.getGlobalDeviceIncidentCounts(['AA-BB-CC-DD-EE-01'])).resolves.toEqual({ incidents: [] });
+            expect(mockRequest.post).toHaveBeenCalledWith('/api/devices/incidents', { deviceList: ['AA-BB-CC-DD-EE-01'] }, undefined);
+            await expect(deviceOps.getGlobalDeviceIncidentCounts([])).rejects.toThrow('At least one');
         });
     });
 
@@ -400,9 +418,9 @@ describe('omadaClient/device', () => {
     });
 
     describe('getApRadios', () => {
-        it('should get AP radio info', async () => {
-            const mockRadios = [{ band: '5GHz', channel: 36 }];
-            const mockResponse: OmadaApiResponse<unknown[]> = { errorCode: 0, result: mockRadios };
+        it('should return the per-band traffic object', async () => {
+            const mockRadios = { radioTraffic2g: { rxPkts: 1 }, radioTraffic5g: { rxPkts: 2 } };
+            const mockResponse: OmadaApiResponse<unknown> = { errorCode: 0, result: mockRadios };
             (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue(mockResponse);
             (mockRequest.ensureSuccess as ReturnType<typeof vi.fn>).mockReturnValue(mockRadios);
 
@@ -410,24 +428,6 @@ describe('omadaClient/device', () => {
 
             expect(mockRequest.get).toHaveBeenCalledWith('/api/sites/site-1/aps/AA%3ABB%3ACC%3ADD%3AEE%3AFF/radios', undefined, undefined);
             expect(result).toEqual(mockRadios);
-        });
-
-        it('should return empty array when ensureSuccess returns null', async () => {
-            const mockResponse: OmadaApiResponse<unknown[]> = { errorCode: 0, result: [] };
-            (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue(mockResponse);
-            (mockRequest.ensureSuccess as ReturnType<typeof vi.fn>).mockReturnValue(null);
-
-            const result = await deviceOps.getApRadios('AA:BB:CC:DD:EE:FF', 'site-1');
-            expect(result).toEqual([]);
-        });
-
-        it('should return empty array when ensureSuccess returns a non-array object', async () => {
-            const mockResponse: OmadaApiResponse<unknown[]> = { errorCode: 0, result: [] };
-            (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue(mockResponse);
-            (mockRequest.ensureSuccess as ReturnType<typeof vi.fn>).mockReturnValue({});
-
-            const result = await deviceOps.getApRadios('AA:BB:CC:DD:EE:FF', 'site-1');
-            expect(result).toEqual([]);
         });
 
         it('should throw when apMac is empty', async () => {
@@ -1043,7 +1043,13 @@ describe('omadaClient/device', () => {
             const resp = mockSimpleResponse({ data: [] });
             (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue(resp);
             await deviceOps.listUpgradeOverviewFirmwares(1, 10);
-            expect(mockRequest.get).toHaveBeenCalledWith('/api/upgrade/overview/firmwares', { page: 1, pageSize: 10 }, undefined);
+            expect(mockRequest.get).toHaveBeenCalledWith('/api/upgrade/overview/firmwares', { channel: 0, page: 1, pageSize: 10 }, undefined);
+            await deviceOps.listUpgradeOverviewFirmwares(2, 5, { 'X-Custom': 'v' }, 2);
+            expect(mockRequest.get).toHaveBeenLastCalledWith(
+                '/api/upgrade/overview/firmwares',
+                { channel: 2, page: 2, pageSize: 5 },
+                { 'X-Custom': 'v' }
+            );
         });
     });
 
@@ -1132,7 +1138,6 @@ describe('omadaClient/device', () => {
             ['setRadiosConfig', '/api/sites/site-1/aps/AA%3ABB%3ACC%3ADD%3AEE%3AFF/radio-config'],
             ['setApServiceConfig', '/api/sites/site-1/aps/AA%3ABB%3ACC%3ADD%3AEE%3AFF/service-config'],
             ['setApWlanGroup', '/api/sites/site-1/aps/AA%3ABB%3ACC%3ADD%3AEE%3AFF/wlan-group'],
-            ['setSitesApsPortConfig', '/api/sites/site-1/aps/AA%3ABB%3ACC%3ADD%3AEE%3AFF/ports'],
             ['setAntennaGainConfig', '/api/sites/site-1/aps/AA%3ABB%3ACC%3ADD%3AEE%3AFF/antenna-gain'],
             ['setSitesGatewaysGeneralConfig', '/api/sites/site-1/gateways/AA%3ABB%3ACC%3ADD%3AEE%3AFF/general-config'],
         ])('should patch config via %s', async (methodName, expectedPath) => {
@@ -1151,6 +1156,27 @@ describe('omadaClient/device', () => {
 
             expect(mockRequest.patch).toHaveBeenCalledWith(expectedPath, payload, undefined);
             expect(result).toEqual({ success: true });
+        });
+
+        it('should patch a single AP port via the documented per-port route', async () => {
+            const payload = { lanPort: ' ETH1 ', status: true };
+            (mockRequest.patch as ReturnType<typeof vi.fn>).mockResolvedValue(mockSimpleResponse({ success: true }));
+            (mockRequest.ensureSuccess as ReturnType<typeof vi.fn>).mockReturnValue({ success: true });
+
+            const result = await deviceOps.setSitesApsPortConfig('AA:BB:CC:DD:EE:FF', payload, 'site-1');
+
+            expect(mockRequest.patch).toHaveBeenCalledWith('/api/sites/site-1/aps/AA%3ABB%3ACC%3ADD%3AEE%3AFF/ports/ETH1', payload, undefined);
+            expect(result).toEqual({ success: true });
+        });
+
+        it.each([
+            [{ status: true }],
+            [{ lanPort: '  ' }],
+            [null],
+            ['ETH1'],
+        ])('should reject AP port payload %j without a lanPort', async (payload) => {
+            await expect(deviceOps.setSitesApsPortConfig('AA:BB:CC:DD:EE:FF', payload, 'site-1')).rejects.toThrow('payload.lanPort');
+            expect(mockRequest.patch).not.toHaveBeenCalled();
         });
 
         it.each([

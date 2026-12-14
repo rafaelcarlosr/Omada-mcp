@@ -3,6 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 
 import { OmadaApiError } from '../omadaClient/request.js';
+import { RequestNotSentError } from '../omadaClient/templateScope.js';
 import type { MutationSummary } from '../server/common.js';
 import { compareRequestedFields, type FieldDifference } from '../utils/verification.js';
 
@@ -109,7 +110,8 @@ function nameClash(spec: ResourceSpec, records: RecordLike[], payload: RecordLik
     const clashes = records.filter((record) => record[nameKey] === name && recordId(record, spec.idKeys) !== exceptId);
     if (clashes.length > 0) {
         const ids = clashes.map((record) => recordId(record, spec.idKeys) ?? 'unknown-id').join(', ');
-        throw new Error(`A ${spec.label} named "${name}" already exists (${ids}). Update that ${spec.label} or choose another name.`);
+        const article = /^[aeiou]/i.test(spec.label) ? 'An' : 'A';
+        throw new Error(`${article} ${spec.label} named "${name}" already exists (${ids}). Update that ${spec.label} or choose another name.`);
     }
 }
 
@@ -126,7 +128,7 @@ export async function attemptWrite(label: string, action: string, write: () => P
         if (error instanceof OmadaApiError) {
             throw new Error(`The controller rejected the ${label} ${action} (errorCode ${error.errorCode}): ${error.message}`);
         }
-        if (error instanceof z.ZodError) throw error;
+        if (error instanceof z.ZodError || error instanceof RequestNotSentError) throw error;
         // Transport failures do not prove whether the write took effect. Never echo the raw
         // error (it may contain the request payload) and never replay the write.
         return { acknowledged: false };
@@ -243,6 +245,8 @@ function notVerified(payload: RecordLike, keys?: readonly string[]): RecordLike 
 
 export interface UpdateInput extends CreateInput {
     id: string;
+    /** Throw to refuse changing a protected record (default/system objects). */
+    guard?: (record: RecordLike, records: RecordLike[]) => void | Promise<void>;
 }
 
 export async function runUpdate(input: UpdateInput): Promise<RecordLike> {
@@ -250,6 +254,7 @@ export async function runUpdate(input: UpdateInput): Promise<RecordLike> {
     const records = await readRecords(spec);
     const listed = findRecord(records, id, spec.idKeys);
     if (!listed) throw new Error(`No ${spec.label} with id "${id}" exists. List them again to get a current id.`);
+    await input.guard?.(listed, records);
     nameClash(spec, records, payload, id);
     const before = (await verificationView(spec, listed)) as RecordLike;
     const requested = omitKeys(payload, spec.writeOnly);
@@ -313,6 +318,47 @@ export async function runDelete(input: DeleteInput): Promise<RecordLike> {
     return { writeAcknowledged: outcome.acknowledged, ...(outcome.acknowledged ? { applied: outcome.applied } : {}), id, verification, ...warnings };
 }
 
+export interface BatchDeleteInput {
+    spec: ResourceSpec;
+    ids: string[];
+    dryRun: boolean;
+    write: () => Promise<unknown>;
+    /** Throw to refuse deleting a protected record. */
+    guard?: (record: RecordLike, records: RecordLike[]) => void | Promise<void>;
+    warnings?: string[];
+    verify?: VerifyOptions;
+}
+
+/** Deletes an explicit list of records in one request; every ID must exist first, and all must be gone afterwards. */
+export async function runBatchDelete(input: BatchDeleteInput): Promise<RecordLike> {
+    const { spec } = input;
+    const ids = [...new Set(input.ids)];
+    const records = await readRecords(spec);
+    const missing = ids.filter((id) => !findRecord(records, id, spec.idKeys));
+    if (missing.length) {
+        throw new Error(
+            `No ${spec.label} with id ${missing.map((id) => `"${id}"`).join(', ')} exists. List them again to get current ids. No request was sent.`
+        );
+    }
+    const before = ids.map((id) => findRecord(records, id, spec.idKeys) as RecordLike);
+    for (const record of before) await input.guard?.(record, records);
+    const warnings = input.warnings?.length ? { warnings: input.warnings } : {};
+    if (input.dryRun) return { accepted: true, dryRun: true, ids, before, ...warnings };
+    const outcome = await attemptWrite(spec.label, 'deletion', input.write);
+    const verification = await pollVerification(
+        async () => {
+            const remaining = (await readRecords(spec))
+                .map((record) => recordId(record, spec.idKeys))
+                .filter((id) => id !== undefined && ids.includes(id));
+            return remaining.length ? { remaining } : undefined;
+        },
+        undefined,
+        outcome.acknowledged,
+        input.verify
+    );
+    return { writeAcknowledged: outcome.acknowledged, ...(outcome.acknowledged ? { applied: outcome.applied } : {}), ids, verification, ...warnings };
+}
+
 export interface SettingsInput {
     label: string;
     read: () => Promise<unknown>;
@@ -354,6 +400,33 @@ export async function runSettings(input: SettingsInput): Promise<RecordLike> {
         ...notVerified(input.payload, input.writeOnly),
         ...warnings,
     };
+}
+
+export interface VerifiedWriteInput {
+    label: string;
+    /** Noun used in rejection messages: "creation", "update" or "deletion". */
+    action: string;
+    write: () => Promise<unknown>;
+    /** Reads the target record back; undefined when it is absent. */
+    read: () => Promise<RecordLike | undefined>;
+    /** Fields that must read back, or undefined when the record must be gone. */
+    requested: RecordLike | undefined;
+    verify?: VerifyOptions;
+}
+
+/**
+ * Send a write once and confirm it by reading the record back, for tools that keep their own
+ * lookups and validation instead of the runCreate/runUpdate/runDelete engine.
+ */
+export async function applyAndVerify(input: VerifiedWriteInput): Promise<RecordLike> {
+    const outcome = await attemptWrite(input.label, input.action, input.write);
+    const verification = await pollVerification(input.read, input.requested, outcome.acknowledged, input.verify);
+    return { writeAcknowledged: outcome.acknowledged, ...(outcome.acknowledged ? { applied: outcome.applied } : {}), verification };
+}
+
+/** The requested fields to compare on readback: defined values only, minus write-only or lookup keys. */
+export function definedFields(payload: RecordLike, omit: readonly string[] = []): RecordLike {
+    return Object.fromEntries(Object.entries(payload).filter(([key, value]) => value !== undefined && !omit.includes(key)));
 }
 
 export interface ActionInput {
@@ -415,6 +488,13 @@ export function requireByMac(records: unknown, mac: string, label: string): Reco
     const match = toRecords(records).find((record) => typeof record.mac === 'string' && normalizeMac(record.mac) === wanted);
     if (!match) throw new Error(`No ${label} with MAC ${mac} exists in this site. No request was sent.`);
     return match;
+}
+
+/** Read one client's detail, failing before any write when the controller returns nothing usable. */
+export async function requireClientDetail(read: () => Promise<unknown>, mac: string): Promise<RecordLike> {
+    const detail = await read();
+    if (!isRecord(detail)) throw new Error(`No client with MAC ${mac} exists in this site. No request was sent.`);
+    return detail;
 }
 
 /** Keep previews small: echo only identifying and state fields of a device or client. */

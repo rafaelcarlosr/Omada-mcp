@@ -32,7 +32,7 @@ describe('parseToolCategories', () => {
         expect(categories.get('clients')).toEqual(new Set(['read']));
     });
 
-    it('default does not include insights (future category)', () => {
+    it('default does not include insights', () => {
         const { categories } = parseToolCategories(DEFAULT_TOOL_CATEGORIES);
         expect(categories.has('insights')).toBe(false);
     });
@@ -285,9 +285,41 @@ describe('registerAllTools category filtering', () => {
         'getDashboardOverview',
         'getTrafficDistribution',
         'getIspLoad',
+        'getTopAps',
+        'getMostActiveApps',
+        'getAllNetworkActivity',
+        'getClientAssociationActivities',
+        'getClientAssociationTimeDistribution',
+        'getClientAppTraffic',
+        'getAppClientTraffic',
+        'getCategoryClientTraffic',
+        'getCategoryAppTraffic',
+        'listClientTraffic',
+        'listAppCategories',
+        'listBlockedApps',
+        'listAllowedApps',
+        'getLongestClientUptime',
+        'getCurrentClientCount',
+        'getClientsBubble',
+        'getClientSsidDistribution',
+        'getClientSignalDistribution',
+        'getClientRssiDistribution',
+        'getClientFrequencyDistribution',
+        'getApDensity',
+        'getGatewayIspLoad',
+        'getNetworkOverviewCard',
+        'listDashboardTabs',
+        'listDashboardTabsWithoutOverall',
+        'listMostActiveEapsByTraffic',
+        'searchClientTraffic',
+        'listReportTabs',
+        'getReportTab',
+        'getReportEmailSchedule',
     ];
-    const fullOperationCount = 441;
-    const deprecatedOperationCount = 28;
+    const fullOperationCount = 1120;
+    const deprecatedOperationCount = 31;
+    // restoreController is both a restore tool and deprecated (removed from the Open API in controller 6.3).
+    const activeRestoreCount = restoreNames.filter((name) => name !== 'restoreController').length;
 
     function names(): string[] {
         return vi.mocked(mockServer.registerTool).mock.calls.map(([name]) => name);
@@ -303,7 +335,7 @@ describe('registerAllTools category filtering', () => {
 
     it('omitted categories expose nondeprecated operations with recovery denied', () => {
         registerAllTools(mockServer, mockClient);
-        expect(names()).toHaveLength(fullOperationCount - deprecatedOperationCount - restoreNames.length + discoveryNames.length);
+        expect(names()).toHaveLength(fullOperationCount - deprecatedOperationCount - activeRestoreCount + discoveryNames.length);
         expect(names()).toEqual(expect.arrayContaining(discoveryNames));
         expect(names().filter((name) => restoreNames.includes(name))).toEqual([]);
         for (const [, definition] of vi.mocked(mockServer.registerTool).mock.calls) {
@@ -323,7 +355,7 @@ describe('registerAllTools category filtering', () => {
         expect(names()).toContain('getRFScanResult');
     });
 
-    it('registers 440 operations plus three discovery tools with explicit recovery and aliases', () => {
+    it('registers 1120 operations plus three discovery tools with explicit recovery and aliases', () => {
         registerAllTools(mockServer, mockClient, parseToolCategories('all:rw,recovery:rw').categories, { includeDeprecated: true });
         expect(names()).toHaveLength(fullOperationCount + discoveryNames.length);
         expect(new Set(names()).size).toBe(fullOperationCount + discoveryNames.length);
@@ -336,14 +368,14 @@ describe('registerAllTools category filtering', () => {
         ).toHaveLength(deprecatedOperationCount);
     });
 
-    it('has 445 distinct tool names across the standard and compact interfaces', () => {
+    it('has 1124 distinct tool names across the standard and compact interfaces', () => {
         const categories = parseToolCategories('all:rw,recovery:rw').categories;
         registerAllTools(mockServer, mockClient, categories, { includeDeprecated: true });
         const standardNames = names();
         vi.mocked(mockServer.registerTool).mockClear();
         registerAllTools(mockServer, mockClient, categories, { includeDeprecated: true, catalogMode: 'compact' });
         expect(names().sort()).toEqual([...discoveryNames, 'callOperation'].sort());
-        expect(new Set([...standardNames, ...names()]).size).toBe(445);
+        expect(new Set([...standardNames, ...names()]).size).toBe(1124);
     });
 
     it('write-only clients expose ten mutations and the three discovery tools', () => {

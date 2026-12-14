@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { NetworkOperations, parseSsidBasicConfig, type SsidBasicConfig } from '../../src/omadaClient/network.js';
-import type { RequestHandler } from '../../src/omadaClient/request.js';
+import { NetworkOperations, parseSsidBasicConfig, type SsidBasicConfig, withOpenSsidDefaults } from '../../src/omadaClient/network.js';
+import { OmadaApiError, type RequestHandler } from '../../src/omadaClient/request.js';
 import type { SiteOperations } from '../../src/omadaClient/site.js';
 import type { OmadaApiResponse, PaginatedResult } from '../../src/types/index.js';
 
@@ -116,6 +116,16 @@ describe('NetworkOperations', () => {
             expect(() => parseSsidBasicConfig({ ...payload, ...changes })).toThrow(message);
         });
 
+        it('fills only the PMF and 802.11r fields the controller omits for open SSIDs', () => {
+            const { pmfMode: _pmf, enable11r: _r, ...open } = { ...payload, security: 0 as const };
+            expect(parseSsidBasicConfig(open)).toMatchObject({ security: 0, pmfMode: 3, enable11r: false });
+            expect(withOpenSsidDefaults({ security: 0, pmfMode: 2 })).toEqual({ security: 0, pmfMode: 2, enable11r: false });
+            const personal = { security: 3 };
+            expect(withOpenSsidDefaults(personal)).toBe(personal);
+            expect(withOpenSsidDefaults(null)).toBeNull();
+            expect(() => parseSsidBasicConfig({ ...open, security: 3 })).toThrow();
+        });
+
         it('preserves valid enterprise, personal, PPSK and VLAN configurations', () => {
             expect(parseSsidBasicConfig({ ...payload, security: 3, pskSetting, vlanEnable: true, vlanId: 10 })).toMatchObject({
                 security: 3,
@@ -129,6 +139,13 @@ describe('NetworkOperations', () => {
                     entSetting: { radiusProfileId: 'radius', versionEnt: 2, encryptionEnt: 3, gikRekeyEntEnable: false },
                 }).security
             ).toBe(2);
+            expect(parseSsidBasicConfig({ ...payload, vlanSetting: { mode: 0, customConfig: {} } }).vlanSetting).toEqual({ mode: 0 });
+            expect(parseSsidBasicConfig({ ...payload, vlanSetting: { mode: 1, customConfig: { customMode: 0 } } }).vlanSetting).toEqual({
+                mode: 1,
+                customConfig: { customMode: 0 },
+            });
+            expect(parseSsidBasicConfig({ ...payload, vlanSetting: { mode: 0 } }).vlanSetting).toEqual({ mode: 0 });
+            expect(() => parseSsidBasicConfig({ ...payload, vlanSetting: { mode: 1, customConfig: { vlanPoolIds: 'x' } } })).toThrow();
             expect(parseSsidBasicConfig({ ...payload, security: 4, pskSetting, ppskSetting: { ppskProfileId: 'ppsk' } }).security).toBe(4);
             expect(parseSsidBasicConfig({ ...payload, security: 5, pskSetting, ppskSetting: { radiusProfileId: 'radius' } }).security).toBe(5);
         });
@@ -1045,6 +1062,32 @@ describe('NetworkOperations', () => {
             expect(mockRequest.fetchPaginated).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/acls/osg-acls', {}, undefined);
             expect(result).toEqual(mockData);
         });
+
+        it('should explain the known controller failure behind a General error', async () => {
+            vi.mocked(mockRequest.fetchPaginated).mockRejectedValue(new OmadaApiError(-1, 'General error.'));
+
+            const failure = networkOps.listOsgAcls('site-123');
+
+            await expect(failure).rejects.toBeInstanceOf(OmadaApiError);
+            await expect(failure).rejects.toMatchObject({
+                errorCode: -1,
+                message: expect.stringMatching(/^General error\. .*AclVO\.getStateMode\(\)/),
+            });
+        });
+
+        it('should pass other controller errors through unchanged', async () => {
+            const error = new OmadaApiError(-1005, 'Operation forbidden.');
+            vi.mocked(mockRequest.fetchPaginated).mockRejectedValue(error);
+
+            await expect(networkOps.listOsgAcls('site-123')).rejects.toBe(error);
+        });
+
+        it('should pass transport errors through unchanged', async () => {
+            const error = new Error('socket hang up');
+            vi.mocked(mockRequest.fetchPaginated).mockRejectedValue(error);
+
+            await expect(networkOps.listOsgAcls('site-123')).rejects.toBe(error);
+        });
     });
 
     describe('listEapAcls', () => {
@@ -1096,14 +1139,23 @@ describe('NetworkOperations', () => {
     });
 
     describe('listRadiusProfiles', () => {
-        it('should list RADIUS profiles', async () => {
-            const mockData = [{ id: 'radius-1', name: 'Corp RADIUS' }];
-            vi.mocked(mockRequest.fetchPaginated).mockResolvedValue(mockData);
+        it('should list RADIUS profiles from the plain list 6.3 returns', async () => {
+            const mockData = [{ radiusProfileId: 'radius-1', name: 'Corp RADIUS' }];
+            vi.mocked(mockRequest.get).mockResolvedValue({ errorCode: 0, result: mockData });
+            vi.mocked(mockRequest.ensureSuccess).mockImplementation((response: OmadaApiResponse<unknown>) => response.result);
 
             const result = await networkOps.listRadiusProfiles('site-123');
 
-            expect(mockRequest.fetchPaginated).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/profiles/radius', {}, undefined);
+            expect(mockRequest.get).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/profiles/radius', undefined, undefined);
             expect(result).toEqual(mockData);
+        });
+
+        it('should accept a page or nothing', async () => {
+            vi.mocked(mockRequest.ensureSuccess).mockImplementation((response: OmadaApiResponse<unknown>) => response.result);
+            vi.mocked(mockRequest.get).mockResolvedValueOnce({ errorCode: 0, result: { data: [{ radiusProfileId: 'r' }] } });
+            await expect(networkOps.listRadiusProfiles('site-123')).resolves.toEqual([{ radiusProfileId: 'r' }]);
+            vi.mocked(mockRequest.get).mockResolvedValueOnce({ errorCode: 0, result: undefined });
+            await expect(networkOps.listRadiusProfiles('site-123')).resolves.toEqual([]);
         });
     });
 
@@ -1184,11 +1236,12 @@ describe('NetworkOperations', () => {
     describe('listTimeRangeProfiles', () => {
         it('should list time range profiles', async () => {
             const mockData = [{ id: 'tr-1', name: 'Business Hours' }];
-            vi.mocked(mockRequest.fetchPaginated).mockResolvedValue(mockData);
+            vi.mocked(mockRequest.fetchCollection).mockResolvedValue(mockData);
 
             const result = await networkOps.listTimeRangeProfiles('site-123');
 
-            expect(mockRequest.fetchPaginated).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/time-range-profiles', {}, undefined);
+            // Controller 6.3 returns a bare array, so the read goes through fetchCollection.
+            expect(mockRequest.fetchCollection).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/time-range-profiles', undefined);
             expect(result).toEqual(mockData);
         });
     });
@@ -1244,14 +1297,37 @@ describe('NetworkOperations', () => {
     });
 
     describe('listAllSsids', () => {
-        it('should list all SSIDs across WLAN groups', async () => {
-            const mockData = [{ id: 'ssid-1', name: 'Corp-WiFi' }];
-            vi.mocked(mockRequest.fetchPaginated).mockResolvedValue(mockData);
+        it('should list every AP and wireless router SSID once with its WLAN group', async () => {
+            const groups = [{ wlanId: 'w1', wlanName: 'Default', ssidList: [{ ssidId: 's1', ssidName: 'Corp-WiFi' }] }, { wlanId: 'w2' }];
+            vi.mocked(mockRequest.get)
+                .mockResolvedValueOnce({ errorCode: 0, result: groups })
+                .mockResolvedValueOnce({ errorCode: 0, result: [...groups, { wlanId: 'w3', ssidList: [{ id: 's9' }] }] });
+            vi.mocked(mockRequest.ensureSuccess).mockImplementation((response: OmadaApiResponse<unknown>) => response.result);
 
             const result = await networkOps.listAllSsids('site-123');
 
-            expect(mockRequest.fetchPaginated).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/wireless-network/ssids', {}, undefined);
-            expect(result).toEqual(mockData);
+            expect(mockRequest.get).toHaveBeenNthCalledWith(
+                1,
+                '/openapi/v1/test-omadac/sites/site-123/wireless-network/ssids',
+                { type: 1 },
+                undefined
+            );
+            expect(mockRequest.get).toHaveBeenNthCalledWith(
+                2,
+                '/openapi/v1/test-omadac/sites/site-123/wireless-network/ssids',
+                { type: 2 },
+                undefined
+            );
+            expect(result).toEqual([
+                { ssidId: 's1', ssidName: 'Corp-WiFi', wlanId: 'w1', wlanName: 'Default' },
+                { id: 's9', wlanId: 'w3', wlanName: undefined },
+            ]);
+        });
+
+        it('should return no SSIDs when the controller returns no list', async () => {
+            vi.mocked(mockRequest.get).mockResolvedValue({ errorCode: 0, result: null });
+            vi.mocked(mockRequest.ensureSuccess).mockImplementation((response: OmadaApiResponse<unknown>) => response.result);
+            await expect(networkOps.listAllSsids('site-123')).resolves.toEqual([]);
         });
     });
 
@@ -2130,10 +2206,14 @@ describe('NetworkOperations', () => {
 
     describe('getLanProfileEsUsage', () => {
         it('should fetch LAN profile ES usage', async () => {
-            const mockResponse: OmadaApiResponse<unknown> = { errorCode: 0, result: {} };
-            vi.mocked(mockRequest.get).mockResolvedValue(mockResponse);
-            await networkOps.getLanProfileEsUsage('profile-1', 'site-123');
-            expect(mockRequest.get).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/lan-profiles/profile-1/es', undefined, undefined);
+            vi.mocked(mockRequest.fetchPaginated).mockResolvedValue([{ mac: 'AA-BB-CC-DD-EE-FF' }]);
+            const result = await networkOps.getLanProfileEsUsage('profile-1', 'site-123');
+            expect(mockRequest.fetchPaginated).toHaveBeenCalledWith(
+                '/openapi/v1/test-omadac/sites/site-123/lan-profiles/profile-1/es',
+                {},
+                undefined
+            );
+            expect(result).toEqual([{ mac: 'AA-BB-CC-DD-EE-FF' }]);
         });
     });
 
@@ -2154,28 +2234,25 @@ describe('NetworkOperations', () => {
 
     describe('getOspfProcess', () => {
         it('should fetch OSPF process config', async () => {
-            const mockResponse: OmadaApiResponse<unknown> = { errorCode: 0, result: {} };
-            vi.mocked(mockRequest.get).mockResolvedValue(mockResponse);
+            vi.mocked(mockRequest.fetchPaginated).mockResolvedValue([]);
             await networkOps.getOspfProcess('site-123');
-            expect(mockRequest.get).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/ospf/process', undefined, undefined);
+            expect(mockRequest.fetchPaginated).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/ospf/process', {}, undefined);
         });
     });
 
     describe('getOspfInterface', () => {
         it('should fetch OSPF interface config', async () => {
-            const mockResponse: OmadaApiResponse<unknown> = { errorCode: 0, result: {} };
-            vi.mocked(mockRequest.get).mockResolvedValue(mockResponse);
+            vi.mocked(mockRequest.fetchPaginated).mockResolvedValue([]);
             await networkOps.getOspfInterface('site-123');
-            expect(mockRequest.get).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/ospf/interface', undefined, undefined);
+            expect(mockRequest.fetchPaginated).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/ospf/interface', {}, undefined);
         });
     });
 
     describe('getVrrpConfig', () => {
         it('should fetch VRRP config', async () => {
-            const mockResponse: OmadaApiResponse<unknown> = { errorCode: 0, result: {} };
-            vi.mocked(mockRequest.get).mockResolvedValue(mockResponse);
+            vi.mocked(mockRequest.fetchPaginated).mockResolvedValue([]);
             await networkOps.getVrrpConfig('site-123');
-            expect(mockRequest.get).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/osw-vrrp', undefined, undefined);
+            expect(mockRequest.fetchPaginated).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/osw-vrrp', {}, undefined);
         });
     });
 
@@ -2270,7 +2347,11 @@ describe('NetworkOperations', () => {
             const mockResponse: OmadaApiResponse<unknown> = { errorCode: 0, result: { enabled: false } };
             vi.mocked(mockRequest.get).mockResolvedValue(mockResponse);
             const result = await networkOps.getBandwidthCtrlDetail('site-123');
-            expect(mockRequest.get).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/qos/gateway/bwcs', undefined, undefined);
+            expect(mockRequest.get).toHaveBeenCalledWith(
+                '/openapi/v1/test-omadac/sites/site-123/qos/gateway/bwcs',
+                { page: 1, pageSize: 1000 },
+                undefined
+            );
             expect(result).toEqual({ enabled: false });
         });
     });

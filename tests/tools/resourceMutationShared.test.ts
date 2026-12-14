@@ -2,14 +2,18 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { OmadaApiError } from '../../src/omadaClient/request.js';
+import { RequestNotSentError } from '../../src/omadaClient/templateScope.js';
 import {
+    applyAndVerify,
     attemptWrite,
+    definedFields,
     dryRunSchema,
     findRecord,
     mutationSummary,
     pollVerification,
     recordId,
     runAction,
+    runBatchDelete,
     runCreate,
     runDelete,
     runSettings,
@@ -69,6 +73,7 @@ describe('tools/resourceMutationShared', () => {
 
         it('rethrows local validation errors', async () => {
             await expect(attemptWrite('x', 'update', async () => z.string().parse(1))).rejects.toBeInstanceOf(z.ZodError);
+            await expect(attemptWrite('x', 'update', () => Promise.reject(new RequestNotSentError('refused')))).rejects.toThrow('refused');
         });
 
         it('treats transport failures as unacknowledged without echoing them', async () => {
@@ -225,6 +230,61 @@ describe('tools/resourceMutationShared', () => {
         });
     });
 
+    describe('runBatchDelete', () => {
+        const spec = (records: Record<string, unknown>[]) => ({ label: 'voucher', list: async () => records });
+
+        it('refuses unknown ids and guarded records before sending', async () => {
+            const write = vi.fn();
+            const records = [{ id: 'a' }, { id: 'b', locked: true }];
+            await expect(runBatchDelete({ spec: spec(records), ids: ['a', 'zz'], dryRun: false, write })).rejects.toThrow(
+                'No voucher with id "zz" exists.'
+            );
+            const guard = (record: Record<string, unknown>) => {
+                if (record.locked) throw new Error('locked');
+            };
+            await expect(runBatchDelete({ spec: spec(records), ids: ['b'], dryRun: false, write, guard })).rejects.toThrow('locked');
+            expect(write).not.toHaveBeenCalled();
+        });
+
+        it('previews the de-duplicated records', async () => {
+            const result = await runBatchDelete({
+                spec: spec([{ id: 'a' }, { id: 'b' }]),
+                ids: ['a', 'a', 'b'],
+                dryRun: true,
+                write: vi.fn(),
+                warnings: ['w'],
+            });
+            expect(result).toEqual({ accepted: true, dryRun: true, ids: ['a', 'b'], before: [{ id: 'a' }, { id: 'b' }], warnings: ['w'] });
+        });
+
+        it('verifies every id is gone, or reports the ones that remain', async () => {
+            let records: Record<string, unknown>[] = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+            const list = async () => records;
+            const done = await runBatchDelete({
+                spec: { label: 'voucher', list },
+                ids: ['a', 'b'],
+                dryRun: false,
+                write: () => {
+                    records = [{ id: 'c' }];
+                    return Promise.resolve(undefined);
+                },
+            });
+            expect(done).toMatchObject({ writeAcknowledged: true, ids: ['a', 'b'], verification: { status: 'verified' } });
+            records = [{ id: 'a' }, { id: 'c' }];
+            const partial = await runBatchDelete({
+                spec: { label: 'voucher', list },
+                ids: ['a', 'c'],
+                dryRun: false,
+                write: () => {
+                    records = [{ id: 'a' }];
+                    return Promise.resolve(undefined);
+                },
+                verify: { attempts: 1, delayMs: 0 },
+            });
+            expect(partial).toMatchObject({ verification: { status: 'mismatch', reason: 'The record is still present.' } });
+        });
+    });
+
     describe('runUpdate', () => {
         const records = [
             { id: 'a', name: 'one', metric: 1 },
@@ -239,6 +299,21 @@ describe('tools/resourceMutationShared', () => {
             await expect(
                 runUpdate({ spec: { label: 'route', list: snapshots(records) }, id: 'a', payload: { name: 'two' }, dryRun: false, write })
             ).rejects.toThrow('A route named "two" already exists (b).');
+            await expect(
+                runUpdate({ spec: { label: 'IP group', list: snapshots(records) }, id: 'a', payload: { name: 'two' }, dryRun: false, write })
+            ).rejects.toThrow('An IP group named "two" already exists (b).');
+            expect(write).not.toHaveBeenCalled();
+        });
+
+        it('runs the guard on the listed record before previewing or writing', async () => {
+            const write = vi.fn();
+            const guard = vi.fn((record: Record<string, unknown>) => {
+                if (record.id === 'b') throw new Error('protected');
+            });
+            await expect(
+                runUpdate({ spec: { label: 'route', list: snapshots(records) }, id: 'b', payload: { metric: 3 }, dryRun: true, write, guard })
+            ).rejects.toThrow('protected');
+            expect(guard).toHaveBeenCalledWith(records[1], records);
             expect(write).not.toHaveBeenCalled();
         });
 
@@ -377,6 +452,66 @@ describe('tools/resourceMutationShared', () => {
             await expect(runDelete({ spec: { label: 'x', list: snapshots([]) }, id: 'a', dryRun: true, write: vi.fn() })).rejects.toThrow(
                 'No x with id "a"'
             );
+        });
+    });
+
+    describe('applyAndVerify', () => {
+        it('verifies the requested fields after one write', async () => {
+            const write = vi.fn().mockResolvedValue({ id: 'x' });
+            const result = await applyAndVerify({
+                label: 'rule',
+                action: 'update',
+                write,
+                read: async () => ({ id: 'x', name: 'a' }),
+                requested: { name: 'a' },
+                verify: fast,
+            });
+            expect(write).toHaveBeenCalledTimes(1);
+            expect(result).toMatchObject({ writeAcknowledged: true, applied: { id: 'x' }, verification: { status: 'verified' } });
+        });
+
+        it('confirms a deletion when the record is gone', async () => {
+            const result = await applyAndVerify({
+                label: 'rule',
+                action: 'deletion',
+                write: async () => ({}),
+                read: async () => undefined,
+                requested: undefined,
+                verify: fast,
+            });
+            expect(result.verification).toMatchObject({ status: 'verified' });
+        });
+
+        it('leaves the outcome unknown when the write is not acknowledged', async () => {
+            const result = await applyAndVerify({
+                label: 'rule',
+                action: 'creation',
+                write: () => Promise.reject(new Error('socket hang up')),
+                read: async () => undefined,
+                requested: { name: 'a' },
+                verify: fast,
+            });
+            expect(result).not.toHaveProperty('applied');
+            expect(result).toMatchObject({ writeAcknowledged: false, verification: { status: 'unknown' } });
+        });
+
+        it('reports an explicit controller rejection as an error', async () => {
+            await expect(
+                applyAndVerify({
+                    label: 'rule',
+                    action: 'creation',
+                    write: () => Promise.reject(new OmadaApiError(-1001, 'Invalid request parameters.')),
+                    read: async () => undefined,
+                    requested: { name: 'a' },
+                })
+            ).rejects.toThrow('The controller rejected the rule creation (errorCode -1001)');
+        });
+    });
+
+    describe('definedFields', () => {
+        it('drops undefined values and omitted keys', () => {
+            expect(definedFields({ a: 1, b: undefined, c: 'x', mac: 'm' }, ['mac'])).toEqual({ a: 1, c: 'x' });
+            expect(definedFields({ a: false })).toEqual({ a: false });
         });
     });
 

@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import './env.js';
 import pkg from '../package.json' with { type: 'json' };
 import type { OmadaConnectionConfig } from './config.js';
@@ -53,6 +54,7 @@ async function main(): Promise<void> {
             siteId: config.siteId,
             strictSsl: config.strictSsl,
             caFile: config.caFile,
+            uploadDir: config.uploadDir,
             requestTimeout: config.requestTimeout,
         };
         const client = new OmadaClient(omadaConfig);

@@ -111,6 +111,32 @@ describe('tools/setAppControlRule', () => {
             undefined
         );
     });
+    it('verifies a created rule found by name in the grid', async () => {
+        vi.mocked(mockClient.getAppControlRules)
+            .mockResolvedValueOnce({ data: [{ ruleId: 10, ruleName: 'Old rule' }] } as never)
+            .mockResolvedValue({
+                data: [
+                    { ruleId: 10, ruleName: 'Old rule' },
+                    { ruleId: 11, ...payload },
+                ],
+            } as never);
+        registerSetAppControlRuleTool(mockServer, mockClient);
+
+        const result = await toolHandler({ dryRun: false, payload }, { sessionId: 's1' });
+
+        expect(result.structuredContent).toMatchObject({ status: 'verified', result: { id: '11' } });
+    });
+
+    it('reports a mismatch when the updated rule reads back differently', async () => {
+        registerSetAppControlRuleTool(mockServer, mockClient);
+        const updatePayload = { ruleName: 'Updated social', schedule: 'always', qos: false, applications: [1001] };
+
+        const result = await toolHandler({ dryRun: false, ruleId: '10', payload: updatePayload }, { sessionId: 's1' });
+
+        expect(mockClient.updateAppControlRule).toHaveBeenCalledTimes(1);
+        expect(result.structuredContent).toMatchObject({ status: 'mismatch', result: { id: '10' } });
+    });
+
     it('defaults omitted dryRun to preview through the registered schema', async () => {
         registerSetAppControlRuleTool(mockServer, mockClient);
         const result = (await toolHandler({ payload }, { sessionId: 'preview' })) as {

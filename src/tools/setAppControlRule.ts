@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
 import type { OmadaClient } from '../omadaClient/index.js';
 import { wrapMutationToolHandler } from '../server/common.js';
-import { findGridRecordById, parseAppControlPayload, setAppControlRuleInputSchema } from './firewallTrafficShared.js';
+import { findGridRecordById, parseAppControlPayload, setAppControlRuleInputSchema, verifiedGridRuleWrite } from './firewallTrafficShared.js';
 
 export function registerSetAppControlRuleTool(server: McpServer, client: OmadaClient): void {
     server.registerTool(
@@ -44,9 +44,18 @@ export function registerSetAppControlRuleTool(server: McpServer, client: OmadaCl
                     };
                 }
 
-                return ruleId
-                    ? await client.updateAppControlRule(ruleId, parsedPayload, siteId, customHeaders)
-                    : await client.createAppControlRule(parsedPayload, siteId, customHeaders);
+                return await verifiedGridRuleWrite({
+                    label: 'application control rule',
+                    ruleId,
+                    nameKey: 'ruleName',
+                    payload: parsedPayload,
+                    before: existingRules,
+                    list: () => client.getAppControlRules(1, 1000, siteId, customHeaders),
+                    write: () =>
+                        ruleId
+                            ? client.updateAppControlRule(ruleId, parsedPayload, siteId, customHeaders)
+                            : client.createAppControlRule(parsedPayload, siteId, customHeaders),
+                });
             }
         )
     );

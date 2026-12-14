@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
 import type { CustomHeaders, OmadaApiResponse, PaginatedResult } from '../types/index.js';
-import type { RequestHandler } from './request.js';
+import { OmadaApiError, type RequestHandler } from './request.js';
 import type { SiteOperations } from './site.js';
 
-// Writable request fields from 04-site-setting.json. Strip GET-only metadata when
+// Writable request fields from 04.3-site-network-setting-network.json. Strip GET-only metadata when
 // constructing the complete, required basic-config body; tool changes are strict.
 const ssidPskSettingOpenApiVOSchema = z
     .object({
@@ -55,12 +55,21 @@ const ssidVlanCustomSettingOpenApiVOSchema = z
         vlanPoolIds: z.string().optional(),
     })
     .strip();
-const ssidVlanSettingOpenApiVOSchema = z
-    .object({
-        mode: z.number().int().min(0).max(1),
-        customConfig: ssidVlanCustomSettingOpenApiVOSchema.optional(),
-    })
-    .strip();
+const ssidVlanSettingOpenApiVOSchema = z.preprocess(
+    // Controller 6.3 reads back `customConfig: {}` (no customMode) when the SSID has no custom VLAN; treat it as absent.
+    (value) => {
+        if (typeof value !== 'object' || value === null || !('customConfig' in value)) return value;
+        const { customConfig, ...rest } = value as { customConfig?: unknown };
+        const empty = typeof customConfig === 'object' && customConfig !== null && Object.keys(customConfig).length === 0;
+        return empty ? rest : value;
+    },
+    z
+        .object({
+            mode: z.number().int().min(0).max(1),
+            customConfig: ssidVlanCustomSettingOpenApiVOSchema.optional(),
+        })
+        .strip()
+);
 export const updateSsidBasicConfigOpenApiVOSchema = z
     .object({
         name: z
@@ -89,9 +98,18 @@ export const updateSsidBasicConfigOpenApiVOSchema = z
 
 export type SsidBasicConfig = z.infer<typeof updateSsidBasicConfigOpenApiVOSchema>;
 
+/**
+ * Controller 6.3 omits pmfMode and enable11r when reading back an open SSID (security 0). Both need WPA, so an
+ * open SSID always has PMF disabled (3) and 802.11r off; fill only what the controller left out.
+ */
+export function withOpenSsidDefaults<T>(value: T): T {
+    if (typeof value !== 'object' || value === null || (value as { security?: unknown }).security !== 0) return value;
+    return { pmfMode: 3, enable11r: false, ...value };
+}
+
 /** Validate a complete basic-config request after projecting the documented GET fields. */
 export function parseSsidBasicConfig(value: unknown): SsidBasicConfig {
-    const config = updateSsidBasicConfigOpenApiVOSchema.parse(value);
+    const config = updateSsidBasicConfigOpenApiVOSchema.parse(withOpenSsidDefaults(value));
     if (config.vlanEnable && config.vlanId === undefined) throw new Error('Enabled VLAN requires vlanId.');
     if (config.security === 2 && !config.entSetting) throw new Error('Enterprise security requires entSetting.');
     if (config.security >= 3 && !config.pskSetting) throw new Error('Personal/PPSK security requires pskSetting.');
@@ -102,6 +120,15 @@ export function parseSsidBasicConfig(value: unknown): SsidBasicConfig {
     if (config.security === 5 && !config.ppskSetting?.radiusProfileId) throw new Error('PPSK RADIUS security requires radiusProfileId.');
     return config;
 }
+
+const GENERAL_ERROR_CODE = -1;
+
+// Observed on controller 6.2.14.11: the Open API converter (OsgAclOpenApiVO)
+// throws a NullPointerException when any stored gateway ACL has no stateMode,
+// and the controller reports the whole list as "General error." (-1).
+const GATEWAY_ACL_LIST_FAILURE_HINT =
+    'The controller reported a generic failure while building the gateway ACL list. One known cause, seen on controller 6.2.14.11, is a stored gateway ACL rule with no state mode: the controller server.log then shows a NullPointerException on AclVO.getStateMode(), while the EAP and switch ACL lists still work.';
+
 /**
  * Network-related operations for the Omada API.
  * Covers internet, LAN, WLAN, firewall, and port forwarding configurations.
@@ -225,7 +252,7 @@ export class NetworkOperations {
         return this.request.ensureSuccess(response);
     }
 
-    /** docs/openapi/04-site-setting.json: updateSsidBasicConfig (PATCH, v1). */
+    /** docs/openapi/04.3-site-network-setting-network.json: updateSsidBasicConfig (PATCH, v1). */
     public async updateSsidBasicConfig(
         wlanId: string,
         ssidId: string,
@@ -338,7 +365,14 @@ export class NetworkOperations {
     public async listOsgAcls(siteId?: string, customHeaders?: CustomHeaders): Promise<unknown[]> {
         const resolvedSiteId = await this.site.resolveSiteId(siteId);
         const path = this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/acls/osg-acls`);
-        return await this.request.fetchPaginated<unknown>(path, {}, customHeaders);
+        try {
+            return await this.request.fetchPaginated<unknown>(path, {}, customHeaders);
+        } catch (error) {
+            if (error instanceof OmadaApiError && error.errorCode === GENERAL_ERROR_CODE) {
+                throw new OmadaApiError(error.errorCode, `${error.message} ${GATEWAY_ACL_LIST_FAILURE_HINT}`);
+            }
+            throw error;
+        }
     }
 
     /**
@@ -488,7 +522,11 @@ export class NetworkOperations {
     public async listRadiusProfiles(siteId?: string, customHeaders?: CustomHeaders): Promise<unknown[]> {
         const resolvedSiteId = await this.site.resolveSiteId(siteId);
         const path = this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/profiles/radius`);
-        return await this.request.fetchPaginated<unknown>(path, {}, customHeaders);
+        // Controller 6.3 returns a plain list here, not a page.
+        const result = this.request.ensureSuccess(await this.request.get<OmadaApiResponse<unknown>>(path, undefined, customHeaders));
+        if (Array.isArray(result)) return result;
+        const data = (result as { data?: unknown } | undefined)?.data;
+        return Array.isArray(data) ? data : [];
     }
 
     /**
@@ -553,7 +591,8 @@ export class NetworkOperations {
     public async listTimeRangeProfiles(siteId?: string, customHeaders?: CustomHeaders): Promise<unknown[]> {
         const resolvedSiteId = await this.site.resolveSiteId(siteId);
         const path = this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/time-range-profiles`);
-        return await this.request.fetchPaginated<unknown>(path, {}, customHeaders);
+        // Controller 6.3 returns a bare array here; older releases page it.
+        return await this.request.fetchCollection<unknown>(path, customHeaders);
     }
 
     /**
@@ -599,13 +638,25 @@ export class NetworkOperations {
     }
 
     /**
-     * List wireless SSIDs across all WLAN groups.
-     * OperationId: getSsidListAll
+     * List wireless SSIDs of APs and wireless routers across all WLAN groups, one entry per SSID and group.
+     * OperationId: getSsidsBySite
      */
     public async listAllSsids(siteId?: string, customHeaders?: CustomHeaders): Promise<unknown[]> {
-        const resolvedSiteId = await this.site.resolveSiteId(siteId);
-        const path = this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/wireless-network/ssids`);
-        return await this.request.fetchPaginated<unknown>(path, {}, customHeaders);
+        // Controller 6.3 requires the device type on this route (1 AP, 2 wireless router; 3 returns nothing in the lab).
+        const seen = new Set<string>();
+        const ssids: Record<string, unknown>[] = [];
+        for (const type of [1, 2]) {
+            const groups = await this.getSsidsBySite(type, siteId, customHeaders);
+            for (const group of Array.isArray(groups) ? (groups as { wlanId?: unknown; wlanName?: unknown; ssidList?: unknown }[]) : []) {
+                for (const ssid of Array.isArray(group?.ssidList) ? (group.ssidList as Record<string, unknown>[]) : []) {
+                    const key = `${String(group.wlanId)}/${String(ssid.ssidId ?? ssid.id)}`;
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+                    ssids.push({ ...ssid, wlanId: group.wlanId, wlanName: group.wlanName });
+                }
+            }
+        }
+        return ssids;
     }
 
     /**
@@ -1671,11 +1722,10 @@ export class NetworkOperations {
      * Get LAN profile usage on EAP/switch devices.
      * OperationId: getUseLanProfileES
      */
-    public async getLanProfileEsUsage(profileId: string, siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {
+    public async getLanProfileEsUsage(profileId: string, siteId?: string, customHeaders?: CustomHeaders): Promise<unknown[]> {
         const resolvedSiteId = await this.site.resolveSiteId(siteId);
         const path = this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/lan-profiles/${encodeURIComponent(profileId)}/es`);
-        const response = await this.request.get<OmadaApiResponse<unknown>>(path, undefined, customHeaders);
-        return this.request.ensureSuccess(response);
+        return await this.request.fetchPaginated<unknown>(path, {}, customHeaders);
     }
 
     /**
@@ -1697,33 +1747,30 @@ export class NetworkOperations {
      * Get OSPF process configuration.
      * OperationId: getGridOspfProcess
      */
-    public async getOspfProcess(siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {
+    public async getOspfProcess(siteId?: string, customHeaders?: CustomHeaders): Promise<unknown[]> {
         const resolvedSiteId = await this.site.resolveSiteId(siteId);
         const path = this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/ospf/process`);
-        const response = await this.request.get<OmadaApiResponse<unknown>>(path, undefined, customHeaders);
-        return this.request.ensureSuccess(response);
+        return await this.request.fetchPaginated<unknown>(path, {}, customHeaders);
     }
 
     /**
      * Get OSPF interface configuration.
      * OperationId: getGridOspfInterface
      */
-    public async getOspfInterface(siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {
+    public async getOspfInterface(siteId?: string, customHeaders?: CustomHeaders): Promise<unknown[]> {
         const resolvedSiteId = await this.site.resolveSiteId(siteId);
         const path = this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/ospf/interface`);
-        const response = await this.request.get<OmadaApiResponse<unknown>>(path, undefined, customHeaders);
-        return this.request.ensureSuccess(response);
+        return await this.request.fetchPaginated<unknown>(path, {}, customHeaders);
     }
 
     /**
      * Get VRRP configuration for OSW devices.
      * OperationId: getGridOswVrrp
      */
-    public async getVrrpConfig(siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {
+    public async getVrrpConfig(siteId?: string, customHeaders?: CustomHeaders): Promise<unknown[]> {
         const resolvedSiteId = await this.site.resolveSiteId(siteId);
         const path = this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/osw-vrrp`);
-        const response = await this.request.get<OmadaApiResponse<unknown>>(path, undefined, customHeaders);
-        return this.request.ensureSuccess(response);
+        return await this.request.fetchPaginated<unknown>(path, {}, customHeaders);
     }
 
     /**
@@ -1806,7 +1853,8 @@ export class NetworkOperations {
     public async getBandwidthCtrlDetail(siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {
         const resolvedSiteId = await this.site.resolveSiteId(siteId);
         const path = this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/qos/gateway/bwcs`);
-        const response = await this.request.get<OmadaApiResponse<unknown>>(path, undefined, customHeaders);
+        // One full page: the result also carries supportByDsLiteAndMapE, and an empty list reports currentPage 0.
+        const response = await this.request.get<OmadaApiResponse<unknown>>(path, { page: 1, pageSize: 1000 }, customHeaders);
         return this.request.ensureSuccess(response);
     }
 

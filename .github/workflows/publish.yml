@@ -28,6 +28,15 @@ jobs:
           node-version: "24"
           cache: "npm"
 
+      - name: Verify tag matches package version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "Tag version ($TAG_VERSION) does not match package.json version ($PKG_VERSION)."
+            exit 1
+          fi
+
       - name: Install dependencies
         run: npm ci
 
@@ -49,7 +58,13 @@ jobs:
       - name: Verify README and generated docs sync
         run: node scripts/check-readme-sync.mjs
 
+      - name: Verify OMADA_TOOLS.md catalogue is current
+        run: node scripts/generate-tools-catalog.mjs --check
+
   publish-npm:
+    # The npm package belongs to the upstream repository; forks publish only the
+    # Docker image and the GitHub release with its tarball.
+    if: ${{ github.repository == 'gaspareduard/Omada-mcp' }}
     needs: validate
     runs-on: ubuntu-latest
     permissions:
@@ -142,11 +157,17 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.tag.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
   create-release:
     needs: [publish-npm, publish-docker]
+    # Runs after npm publishing succeeded or was skipped (forks), and only when the
+    # Docker image was pushed.
+    if: ${{ !cancelled() && needs.publish-npm.result != 'failure' && needs.publish-docker.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -154,6 +175,22 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and pack the npm tarball
+        run: |
+          npm run build
+          mkdir -p release
+          npm pack --pack-destination release
+          cd release && sha256sum *.tgz > SHA256SUMS.txt
 
       - name: Extract changelog entry
         id: changelog
@@ -176,3 +213,7 @@ jobs:
           body: ${{ steps.changelog.outputs.notes }}
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            release/*.tgz
+            release/SHA256SUMS.txt
+          fail_on_unmatched_files: true

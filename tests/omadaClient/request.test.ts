@@ -54,6 +54,13 @@ describe('RequestHandler', () => {
         vi.useRealTimers();
     });
 
+    it('refuses site template routes the spec does not define, before sending', async () => {
+        await expect(handler.request({ method: 'DELETE', url: '/openapi/v1/cid/sitetemplates/t1/devices' })).rejects.toThrow(
+            'Site templates do not support DELETE /sitetemplates/{siteTemplateId}/devices. No request was sent.'
+        );
+        expect(http.request).not.toHaveBeenCalled();
+    });
+
     it.each([
         { minRequestIntervalMs: -1 },
         { maxReadRetries: 0.5 },
@@ -92,6 +99,23 @@ describe('RequestHandler', () => {
         expect(http.request).toHaveBeenLastCalledWith(expect.objectContaining({ headers: expect.objectContaining({ Accept: 'application/json' }) }));
         expect(logger.info).toHaveBeenCalledWith('Omada request', expect.objectContaining({ method: 'GET', url: 'unknown-url' }));
     });
+    it('posts one file as a multipart part with query params and headers', async () => {
+        const file = { fileName: 'ca.pem', content: Buffer.from('PEM') };
+        await expect(settle(handler.postFile('/upload', 'file', file, { data: 'ca.pem' }, { 'X-Request-ID': 'r1' }))).resolves.toEqual(success);
+        const config = http.request.mock.lastCall?.[0] as {
+            method: string;
+            url: string;
+            params: unknown;
+            data: FormData;
+            headers: Record<string, string>;
+        };
+        expect(config).toMatchObject({ method: 'POST', url: '/upload', params: { data: 'ca.pem' } });
+        expect(config.headers).toMatchObject({ 'Content-Type': 'multipart/form-data', 'X-Request-ID': 'r1' });
+        const part = config.data.get('file') as File;
+        expect(part.name).toBe('ca.pem');
+        expect(Buffer.from(await part.arrayBuffer()).toString()).toBe('PEM');
+    });
+
     it('paces five concurrent dispatches separately even after cold authentication', async () => {
         const starts: number[] = [];
         auth.getAccessToken.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve('token'), 500)));
@@ -354,6 +378,27 @@ describe('RequestHandler', () => {
                     headers: expect.objectContaining({ 'X-Trace': 'trace' }),
                 })
             );
+        });
+        it('honours a smaller page size for routes that cap it', async () => {
+            pages({ data: [{ id: 1 }], totalRows: 1, currentPage: 1 });
+            await expect(settle(handler.fetchPaginated('/items', {}, undefined, 100))).resolves.toEqual([{ id: 1 }]);
+            expect(http.request).toHaveBeenCalledWith(expect.objectContaining({ params: { page: 1, pageSize: 100 } }));
+        });
+        it('sends the page parameter names a route expects', async () => {
+            pages({ data: [{ id: 1 }], totalRows: 1, currentPage: 1 });
+            await expect(settle(handler.fetchPaginated('/items', { start: 5 }, undefined, 200, ['currentPage', 'currentPageSize']))).resolves.toEqual(
+                [{ id: 1 }]
+            );
+            expect(http.request).toHaveBeenCalledWith(expect.objectContaining({ params: { start: 5, currentPage: 1, currentPageSize: 200 } }));
+        });
+        it('rejects oversized pages for the requested page size', async () => {
+            pages({ data: [{ id: 1 }, { id: 2 }, { id: 3 }], totalRows: 3, currentPage: 1 });
+            await expect(settle(handler.fetchPaginated('/items', {}, undefined, 2))).rejects.toThrow('oversized page 1');
+        });
+        it.each([0, 201, 1.5])('rejects page size %s before sending', async (pageSize) => {
+            http.request.mockReset();
+            await expect(settle(handler.fetchPaginated('/items', {}, undefined, pageSize))).rejects.toThrow('page size must be an integer');
+            expect(http.request).not.toHaveBeenCalled();
         });
         it('reads to an explicit empty page without totalRows, even after a short page', async () => {
             pages({ data: [{ id: 1 }] }, { data: [{ id: 2 }] }, { data: [] });

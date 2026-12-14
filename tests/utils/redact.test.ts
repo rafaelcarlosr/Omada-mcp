@@ -5,14 +5,24 @@ describe('redact', () => {
     describe('isSensitiveKey', () => {
         it('matches known secret field names regardless of casing', () => {
             expect(isSensitiveKey('Authorization')).toBe(true);
+            expect(isSensitiveKey('radiusPwd')).toBe(true);
+            expect(isSensitiveKey('accountingServerPwd')).toBe(true);
+            expect(isSensitiveKey('hidePwd')).toBe(false);
             expect(isSensitiveKey('token')).toBe(true);
             expect(isSensitiveKey('clientSecret')).toBe(true);
             expect(isSensitiveKey('PASSWORD')).toBe(true);
             expect(isSensitiveKey('Cookie')).toBe(true);
+            // A stored key's id, file name and MD5 identify it without revealing it.
+            expect(isSensitiveKey('privateKeyFileId')).toBe(false);
+            expect(isSensitiveKey('privateKeyFileMd5')).toBe(false);
+            expect(isSensitiveKey('privateKeyPassword')).toBe(true);
+            expect(isSensitiveKey('privateKey')).toBe(true);
             expect(isSensitiveKey('client-id')).toBe(true);
             expect(isSensitiveKey('client_id')).toBe(true);
             expect(isSensitiveKey('clientId')).toBe(true);
             expect(isSensitiveKey('customHeaders')).toBe(true);
+            expect(isSensitiveKey('authCode')).toBe(true);
+            expect(isSensitiveKey('passcode')).toBe(true);
             expect(isSensitiveKey('PSK')).toBe(true);
             expect(isSensitiveKey('key')).toBe(true);
             expect(isSensitiveKey('pin')).toBe(true);
@@ -23,6 +33,9 @@ describe('redact', () => {
             expect(isSensitiveKey('X-Trace')).toBe(false);
             expect(isSensitiveKey('siteId')).toBe(false);
             expect(isSensitiveKey('value')).toBe(false);
+            // The firewall SYN-cookies flag is a setting, not an HTTP cookie.
+            expect(isSensitiveKey('synCookies')).toBe(false);
+            expect(isSensitiveKey('Cookie')).toBe(true);
         });
     });
 

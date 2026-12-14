@@ -226,15 +226,15 @@ export class DeviceOperations {
      * Get radio information for a specific AP.
      * OperationId: getApRadios
      */
-    public async getApRadios(apMac: string, siteId?: string, customHeaders?: CustomHeaders): Promise<unknown[]> {
+    public async getApRadios(apMac: string, siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {
         if (!apMac) {
             throw new Error('An apMac must be provided.');
         }
         const resolvedSiteId = await this.site.resolveSiteId(siteId);
         const path = this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/aps/${encodeURIComponent(apMac)}/radios`);
-        const response = await this.request.get<OmadaApiResponse<unknown[]>>(path, undefined, customHeaders);
-        const result = this.request.ensureSuccess(response);
-        return Array.isArray(result) ? result : [];
+        // 6.3 returns per-band traffic counters (radioTraffic2g, radioTraffic5g, ...) as one object.
+        const response = await this.request.get<OmadaApiResponse<unknown>>(path, undefined, customHeaders);
+        return this.request.ensureSuccess(response);
     }
 
     /**
@@ -946,10 +946,18 @@ export class DeviceOperations {
         return Array.isArray(result) ? result : [];
     }
 
+    /**
+     * docs/openapi/03-device.json: modifyApPort (PATCH, v1). Controller 6.3 removed the
+     * collection-level PATCH; the port is now a path segment and must match payload.lanPort.
+     */
     public async setSitesApsPortConfig(apMac: string, payload: unknown, siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {
         if (!apMac) throw new Error('An apMac must be provided.');
+        const lanPort = typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>).lanPort : undefined;
+        if (typeof lanPort !== 'string' || lanPort.trim() === '') throw new Error('payload.lanPort must identify the AP port to modify.');
         const resolvedSiteId = await this.site.resolveSiteId(siteId);
-        const path = this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/aps/${encodeURIComponent(apMac)}/ports`);
+        const path = this.buildPath(
+            `/sites/${encodeURIComponent(resolvedSiteId)}/aps/${encodeURIComponent(apMac)}/ports/${encodeURIComponent(lanPort.trim())}`
+        );
         const response = await this.request.patch<OmadaApiResponse<unknown>>(path, payload, customHeaders);
         return this.request.ensureSuccess(response);
     }
@@ -1011,9 +1019,9 @@ export class DeviceOperations {
         return this.request.ensureSuccess(response);
     }
 
-    public async listUpgradeOverviewFirmwares(page: number, pageSize: number, customHeaders?: CustomHeaders): Promise<unknown> {
+    public async listUpgradeOverviewFirmwares(page: number, pageSize: number, customHeaders?: CustomHeaders, channel = 0): Promise<unknown> {
         const path = this.buildPath('/upgrade/overview/firmwares');
-        const response = await this.request.get<OmadaApiResponse<unknown>>(path, { page, pageSize }, customHeaders);
+        const response = await this.request.get<OmadaApiResponse<unknown>>(path, { channel, page, pageSize }, customHeaders);
         return this.request.ensureSuccess(response);
     }
 
@@ -1058,5 +1066,21 @@ export class DeviceOperations {
      */
     public getApOfdmaConfig(apMac: string, siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {
         return this.getSitesApsOfdma(apMac, siteId, customHeaders);
+    }
+
+    /** Front-panel port layout of every switch model the controller knows (controller-wide). */
+    public async getSwitchPortLayouts(customHeaders?: CustomHeaders): Promise<unknown> {
+        const response = await this.request.get<OmadaApiResponse<unknown>>(this.buildPath('/port/layout'), undefined, customHeaders);
+        return this.request.ensureSuccess(response);
+    }
+
+    /** Incident counts of chosen devices across every site (a read, although the route is a POST). */
+    public async getGlobalDeviceIncidentCounts(deviceMacs: string[], customHeaders?: CustomHeaders): Promise<unknown> {
+        const deviceList = z
+            .array(z.string().regex(/^[0-9a-f]{2}([:-][0-9a-f]{2}){5}$/i, 'A valid MAC address is required.'))
+            .min(1, 'At least one device MAC is required.')
+            .parse(deviceMacs);
+        const response = await this.request.post<OmadaApiResponse<unknown>>(this.buildPath('/devices/incidents'), { deviceList }, customHeaders);
+        return this.request.ensureSuccess(response);
     }
 }

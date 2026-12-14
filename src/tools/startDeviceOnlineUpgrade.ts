@@ -16,7 +16,7 @@ export function registerStartDeviceOnlineUpgradeTool(server: McpServer, client: 
         'startDeviceOnlineUpgrade',
         {
             description:
-                'Upgrade one adopted device to the latest firmware the controller offers online. Refused when getFirmwareInfo reports no newer version. The device reboots and its clients lose connectivity for several minutes. Defaults to a preview; set dryRun:false to start.',
+                'Upgrade one adopted device to the latest firmware the controller offers online. Refused when getFirmwareInfo reports no newer version. The device reboots and its clients lose connectivity for several minutes (an SG2008P took about 5 minutes; listDevices shows detailStatus 12 while it upgrades). Defaults to a preview; set dryRun:false to start.',
             inputSchema: inputSchema.shape,
             annotations: { destructiveHint: true },
         },

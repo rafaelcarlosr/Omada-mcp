@@ -4,10 +4,10 @@ import type { OmadaClient } from '../omadaClient/index.js';
 import { wrapMutationToolHandler } from '../server/common.js';
 import {
     bandwidthControlRulePayloadSchema,
-    extractGridRecords,
     findGridRecordById,
     setBandwidthControlRuleInputSchema,
     validateBandwidthControlPayloadReferences,
+    verifiedGridRuleWrite,
 } from './firewallTrafficShared.js';
 
 export function registerSetBandwidthControlRuleTool(server: McpServer, client: OmadaClient): void {
@@ -52,46 +52,18 @@ export function registerSetBandwidthControlRuleTool(server: McpServer, client: O
                     };
                 }
 
-                if (ruleId) {
-                    return await client.updateBandwidthCtrlRule(ruleId, parsedPayload, siteId, customHeaders);
-                }
-
-                const createResult = await client.createBandwidthCtrlRule(parsedPayload, siteId, customHeaders);
-                const createdRuleId = (() => {
-                    if (!createResult || typeof createResult !== 'object') {
-                        return undefined;
-                    }
-
-                    const maybeId =
-                        (createResult as { id?: string | number; ruleId?: string | number }).id ??
-                        (createResult as { id?: string | number; ruleId?: string | number }).ruleId;
-                    return maybeId === undefined ? undefined : String(maybeId);
-                })();
-
-                if (createdRuleId) {
-                    return createResult;
-                }
-
-                const rulesAfterCreate = await client.getGridBandwidthCtrlRule(1, 1000, siteId, customHeaders);
-                const beforeIds = new Set(
-                    extractGridRecords(existingRules).map((entry) =>
-                        String((entry['id'] as string | number | undefined) ?? (entry['ruleId'] as string | number | undefined) ?? '')
-                    )
-                );
-                const createdRule = extractGridRecords(rulesAfterCreate).find((entry) => {
-                    const entryId = String((entry['id'] as string | number | undefined) ?? (entry['ruleId'] as string | number | undefined) ?? '');
-                    return !beforeIds.has(entryId) && entry['name'] === parsedPayload.name;
+                return await verifiedGridRuleWrite({
+                    label: 'bandwidth control rule',
+                    ruleId,
+                    nameKey: 'name',
+                    payload: parsedPayload,
+                    before: existingRules,
+                    list: () => client.getGridBandwidthCtrlRule(1, 1000, siteId, customHeaders),
+                    write: () =>
+                        ruleId
+                            ? client.updateBandwidthCtrlRule(ruleId, parsedPayload, siteId, customHeaders)
+                            : client.createBandwidthCtrlRule(parsedPayload, siteId, customHeaders),
                 });
-
-                if (createdRule) {
-                    const createdId = (createdRule['id'] as string | number | undefined) ?? (createdRule['ruleId'] as string | number | undefined);
-                    return {
-                        id: createdId === undefined ? undefined : String(createdId),
-                        createdRule,
-                    };
-                }
-
-                return createResult;
             }
         )
     );
