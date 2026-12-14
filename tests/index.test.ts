@@ -130,3 +130,11 @@ describe('src/index main entry', () => {
         expect(initOrder).toBeLessThan(warnOrder);
     });
 });
+
+describe('src/index executable entry', () => {
+    it('starts with a node shebang so the npm bin runs under node', async () => {
+        const { readFile } = await import('node:fs/promises');
+        const source = await readFile(new URL('../src/index.ts', import.meta.url), 'utf8');
+        expect(source.split('\n')[0]).toBe('#!/usr/bin/env node');
+    });
+});
